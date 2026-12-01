@@ -10,12 +10,12 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const form = $('#consentForm');
-  const APP_VERSION = '1.3.1';
+  const APP_VERSION = '1.4.0';
 
   /* ---------------- settings ---------------- */
   const SETTINGS_KEY = 'thp-settings';
   const settings = Object.assign(
-    { url: '', key: '', device: '', rep: '', project: '', autoDownload: true, repSig: null },
+    { url: '', key: '', device: '', rep: '', project: '', autoDownload: true, repSig: null, guest: false, guestName: '' },
     JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')
   );
   const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -56,13 +56,14 @@
     open() {
       if (this._db) return Promise.resolve(this._db);
       return new Promise((res, rej) => {
-        const r = indexedDB.open('thp-consent', 4);
+        const r = indexedDB.open('thp-consent', 5);
         r.onupgradeneeded = () => {
           const db = r.result;
           if (!db.objectStoreNames.contains('forms')) db.createObjectStore('forms', { keyPath: 'consentId' });
           if (!db.objectStoreNames.contains('pdfs')) db.createObjectStore('pdfs', { keyPath: 'consentId' });
           if (!db.objectStoreNames.contains('sessions')) db.createObjectStore('sessions', { keyPath: 'sessionId' });
           if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'photoId' });
+          if (!db.objectStoreNames.contains('piccopies')) db.createObjectStore('piccopies', { keyPath: 'photoId' });
         };
         r.onsuccess = () => { this._db = r.result; res(this._db); };
         r.onerror = () => rej(r.error);
@@ -91,6 +92,10 @@
     putPhoto: (rec) => DB.tx('photos', 'readwrite', (s) => s.put(rec)),
     allPhotos: () => DB.tx('photos', 'readonly', (s) => s.getAll()),
     delPhoto: (id) => DB.tx('photos', 'readwrite', (s) => s.delete(id)),
+    putPicCopy: (rec) => DB.tx('piccopies', 'readwrite', (s) => s.put(rec)),
+    allPicCopies: () => DB.tx('piccopies', 'readonly', (s) => s.getAll()),
+    getPicCopy: (id) => DB.tx('piccopies', 'readonly', (s) => s.get(id)),
+    delPicCopy: (id) => DB.tx('piccopies', 'readwrite', (s) => s.delete(id)),
   };
   // Ask the browser not to clear our storage when space is low.
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -468,7 +473,7 @@
     trapArmed = false;
     if (!fullEl.hidden) { closeFull(false); armTrap(); return; }
     if (inForm()) { armTrap(); stepBack(); return; }
-    if (!$('#screen-pdfs').hidden || !$('#screen-settings').hidden || !$('#screen-session').hidden || !$('#screen-photo').hidden) { armTrap(); goHome(); }
+    if (!$('#screen-pdfs').hidden || !$('#screen-pics').hidden || !$('#screen-settings').hidden || !$('#screen-session').hidden || !$('#screen-photo').hidden) { armTrap(); goHome(); }
   });
 
   $('#btnAgreeAll').addEventListener('click', () => {
@@ -593,6 +598,7 @@
       ...repDetails(),
       sessionId: inSession ? session.sessionId : '',
       sessionName: inSession ? session.data.sessionName : '',
+      guestName: settings.guest ? settings.guestName : '',
     };
   }
   function repDetails() {
@@ -788,7 +794,7 @@
     if (!settings.url || !settings.key) { setSyncMsg('Add the upload link and team key in Settings to start uploading.'); return; }
     if (!navigator.onLine) { setSyncMsg('Offline — forms will upload when internet returns.'); return; }
     syncing = true; setSyncMsg('Uploading…');
-    let sent = 0, failed = 0;
+    let sent = 0, failed = 0, lastErr = '';
     try {
       // 1) group sessions first (the forms in a session are filed in the session's folder)
       const sessAll = await DB.allSessions();
@@ -837,7 +843,8 @@
         }
         refreshHome();
       }
-      setSyncMsg(failed ? `Some forms could not upload yet (${failed}). They will retry automatically.` : sent ? `Uploaded ${sent} form${sent > 1 ? 's' : ''} ✓` : 'All forms are uploaded.');
+      lastErr = (await DB.all()).concat(await DB.allPhotos()).map((x) => x.status === 'error' ? x.error : '').find((x) => /turned off|not valid/i.test(x || '')) || '';
+      setSyncMsg(lastErr ? `Could not upload: ${lastErr}` : failed ? `Some forms could not upload yet (${failed}). They will retry automatically.` : sent ? `Uploaded ${sent} form${sent > 1 ? 's' : ''} ✓` : 'All forms are uploaded.');
     } catch (e) {
       if (!e.stop) throw e;
       setSyncMsg('Could not reach Google – forms will retry automatically.');
@@ -860,6 +867,10 @@
     $('#statPending').textContent = pending.length;
     $('#statSent').textContent = all.length - pending.length;
     $('#statPdfs').textContent = pdfCount;
+    $('#guestHome').hidden = !settings.guest;
+    $('#guestHome').textContent = settings.guest ? `Guest of THP Ghana · ${settings.guestName}` : '';
+    const picN = (await DB.allPicCopies()).length;
+    $('#picCount').textContent = picN ? `(${picN})` : '';
     $('#sessionBanner').hidden = !session;
     $('#btnStartSession').hidden = !!session;
     if (session) {
@@ -1018,6 +1029,7 @@
     const now = new Date();
     const data = {
       photoId: newConsentId().replace('THP-', 'PH-'), appVersion: APP_VERSION, device: settings.device || '',
+      guestName: settings.guest ? settings.guestName : '',
       createdAt: now.toISOString(), date: todayISO(), time: nowHM(),
       mode: pc.mode, name, community, project: settings.project || '', repName: settings.rep || '',
       personPhoto: pc.shots.person, formPhoto: pc.mode === 'both' ? pc.shots.form : '',
@@ -1026,11 +1038,75 @@
       await DB.putPhoto({ photoId: data.photoId, status: 'pending', savedAt: data.createdAt,
         summary: { name, community, date: data.date, mode: data.mode }, data });
     } catch (e) { alert('Could not save on this device: ' + e.message); btn.disabled = false; return; }
+    // A copy that stays on the device (Photos screen), like the PDF copies.
+    const copy = { photoId: data.photoId, name, community, date: data.date, time: data.time, mode: data.mode,
+      createdAt: data.createdAt, personPhoto: data.personPhoto, formPhoto: data.formPhoto };
+    try { await DB.putPicCopy(copy); } catch (_) { toast('Saved for upload, but the device copy could not be kept (storage full?).', 4000); }
     btn.disabled = false;
     if (community) remember('community', community);
+    if (settings.autoDownload) downloadPics(copy);
     toast(`Saved · ${name}${navigator.onLine ? ' – uploading' : ' – will upload when online'}`, 3200);
     openPhotoConsent(community);
     syncAll();
+  });
+
+  /* ---------------- photo copies on the device ---------------- */
+  const picName = (c, k) => `${String(c.name).replace(/[\\/:*?"<>|#%]+/g, '').trim() || c.photoId} – ${k === 'form' ? 'Consent form' : 'Person'}.jpg`;
+  const dataUrlBlob = (d) => {
+    const [head, b64] = d.split(','); const bin = atob(b64); const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], { type: (head.match(/data:([^;]+)/) || [])[1] || 'image/jpeg' });
+  };
+  const picFiles = (c) => [['person', c.personPhoto], ['form', c.formPhoto]].filter(([, d]) => d)
+    .map(([k, d]) => new File([dataUrlBlob(d)], picName(c, k), { type: 'image/jpeg' }));
+  function downloadPics(c) {
+    picFiles(c).forEach((f, i) => setTimeout(() => downloadBlob(f, f.name), i * 700)); // spaced so Chrome allows both
+  }
+  async function sharePics(c) {
+    const files = picFiles(c);
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files, title: c.name }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    downloadPics(c);
+  }
+  async function showPics() {
+    showScreen('pics');
+    armTrap();
+    const list = (await DB.allPicCopies()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const q = ($('#picSearch').value || '').trim().toLowerCase();
+    const shown = q ? list.filter((p) => `${p.name} ${p.community} ${p.date}`.toLowerCase().includes(q)) : list;
+    const total = list.reduce((s, p) => s + (p.personPhoto || '').length * 0.75 + (p.formPhoto || '').length * 0.75, 0);
+    $('#picSummary').textContent = `${list.length} ${list.length === 1 ? 'person' : 'people'} on this device · ${fmtSize(total)}`;
+    $('#picList').innerHTML = shown.map((p) => `
+      <li data-id="${esc(p.photoId)}">
+        <div class="pic-row"><img src="${p.personPhoto}" alt="">
+          <div class="who"><b>${esc(p.name)}</b>
+          <small>${esc(p.community || 'No community')} · ${esc(p.date)} · ${p.mode === 'person' ? 'Person only' : 'Person + consent form'}</small></div></div>
+        <div class="pdf-actions">
+          <button type="button" class="btn small" data-act="person">Person</button>
+          ${p.formPhoto ? '<button type="button" class="btn small" data-act="form">Form</button>' : ''}
+          <button type="button" class="btn small" data-act="share">Save / Share</button>
+          <button type="button" class="icon-del" data-act="del" aria-label="Delete">✕</button>
+        </div>
+      </li>`).join('') || `<li><div class="who"><small>${q ? 'No matches.' : 'No photos yet. Each photo consent you save appears here.'}</small></div></li>`;
+  }
+  $('#btnPics').addEventListener('click', () => { $('#picSearch').value = ''; showPics(); });
+  $('#picSearch').addEventListener('input', showPics);
+  $('#picList').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const id = b.closest('li').dataset.id;
+    const c = await DB.getPicCopy(id); if (!c) return;
+    if (b.dataset.act === 'person') openBlob(dataUrlBlob(c.personPhoto), picName(c, 'person'));
+    if (b.dataset.act === 'form' && c.formPhoto) openBlob(dataUrlBlob(c.formPhoto), picName(c, 'form'));
+    if (b.dataset.act === 'share') sharePics(c);
+    if (b.dataset.act === 'del') {
+      const up = (await DB.allPhotos()).find((r) => r.photoId === id);
+      const warn = up && up.status !== 'sent' ? '\n\nThese pictures have NOT been uploaded yet – the upload will still happen, but this device copy will be gone.' : '';
+      if (confirm(`Delete the photos of ${c.name} from this device? This cannot be undone.${warn}`)) {
+        await DB.delPicCopy(id); showPics(); refreshHome();
+      }
+    }
   });
 
   /* ---------------- navigation ---------------- */
@@ -1053,29 +1129,98 @@
     $('#setDevice').value = settings.device; $('#setRep').value = settings.rep; $('#setProject').value = settings.project;
     $('#setAutoDownload').checked = !!settings.autoDownload;
     $('#testMsg').textContent = '';
+    $('#connCard').hidden = !!settings.guest;
+    $('#inviteCard').hidden = !!settings.guest;
+    $('#guestCard').hidden = !settings.guest;
+    $('#guestNameShow').textContent = settings.guestName || 'Guest';
+    $('#testMsgGuest').textContent = ''; $('#inviteMsg').textContent = '';
     showScreen('settings');
     armTrap();
     requestAnimationFrame(() => { setPad.resize(); if (hasSig(settings.repSig)) setPad.setData(settings.repSig); else setPad.clear(); });
   });
   function readSettingsForm() {
-    settings.url = $('#setUrl').value.trim(); settings.key = $('#setKey').value.trim();
+    if (!settings.guest) { settings.url = $('#setUrl').value.trim(); settings.key = $('#setKey').value.trim(); }
     settings.device = $('#setDevice').value.trim(); settings.rep = $('#setRep').value.trim(); settings.project = $('#setProject').value.trim();
     settings.autoDownload = $('#setAutoDownload').checked;
     settings.repSig = setPad.isEmpty() ? null : setPad.getData();
   }
   $('#btnSaveSettings').addEventListener('click', () => { readSettingsForm(); saveSettings(); toast('Settings saved'); goHome(); syncAll(); });
-  $('#btnTest').addEventListener('click', async () => {
+  async function testConnection(m) {
     readSettingsForm();
-    const m = $('#testMsg'); m.textContent = 'Testing…';
+    m.textContent = 'Testing…';
     try {
       const u = new URL(settings.url); u.searchParams.set('key', settings.key);
       const j = await (await fetch(u, { redirect: 'follow' })).json();
-      m.textContent = j.ok && j.keyValid ? '✓ Connected. Forms will be saved to Google Drive.' : j.ok ? '✗ Connected, but the team key is wrong.' : '✗ ' + (j.error || 'Failed');
-    } catch (e) { m.textContent = '✗ Could not reach the upload link. Check it and your internet.'; }
+      m.textContent = j.ok && j.keyValid ? (j.guest ? `✓ Connected as guest “${j.guest}”. Forms go to THP Ghana's Google Drive.` : '✓ Connected. Forms will be saved to Google Drive.')
+        : j.off ? '✗ This invite link has been turned off. Please contact THP Ghana.'
+          : j.ok ? '✗ Connected, but the key is wrong.' : '✗ ' + (j.error || 'Failed');
+    } catch (e) { m.textContent = '✗ Could not reach the upload link. Check your internet.'; }
+  }
+  $('#btnTest').addEventListener('click', () => testConnection($('#testMsg')));
+  $('#btnTestGuest').addEventListener('click', () => testConnection($('#testMsgGuest')));
+
+  /* ---------------- guest invite links ---------------- */
+  const b64url = (str) => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64url = (s) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+  let lastInvite = null;
+  $('#btnMakeInvite').addEventListener('click', async () => {
+    const m = $('#inviteMsg');
+    const name = $('#invName').value.trim().replace(/\s+/g, ' ');
+    if (!name) { m.textContent = 'Type the person\'s name first.'; $('#invName').focus(); return; }
+    if (!settings.url || !settings.key) { m.textContent = 'Fill in the Connection details below and tap Save settings first.'; return; }
+    if (!navigator.onLine) { m.textContent = 'You need internet to create an invite link.'; return; }
+    const btn = $('#btnMakeInvite'); btn.disabled = true; m.textContent = 'Creating…';
+    try {
+      const j = await post({ type: 'invite', name, device: settings.device || '' });
+      const link = `${location.origin}${location.pathname}#invite=${b64url(JSON.stringify({ u: settings.url, k: j.guestKey, n: j.name }))}`;
+      lastInvite = { name: j.name, link };
+      $('#inviteLink').value = link;
+      $('#inviteOut').hidden = false;
+      m.textContent = `✓ Link for ${j.name} is ready. Send it to them only. It is listed in the Sheet's Guests tab.`;
+    } catch (e) {
+      m.textContent = '✗ ' + (e.name === 'AbortError' ? 'Timed out. Try again.' : e.message);
+    } finally { btn.disabled = false; }
   });
+  const inviteText = (i) => `Hi ${i.name.split(/[\s–-]/)[0]}, please use this link to collect THP Ghana consent forms. Open it in Chrome; the app sets itself up. Then tap ⋮ → Add to Home screen so it works offline.\n\n${i.link}`;
+  $('#btnCopyInvite').addEventListener('click', async () => {
+    if (!lastInvite) return;
+    try { await navigator.clipboard.writeText(inviteText(lastInvite)); toast('Link copied'); }
+    catch (_) { $('#inviteLink').select(); document.execCommand('copy'); toast('Link copied'); }
+  });
+  $('#btnShareInvite').addEventListener('click', async () => {
+    if (!lastInvite) return;
+    const text = inviteText(lastInvite);
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  });
+  $('#btnLeaveGuest').addEventListener('click', async () => {
+    const waiting = (await DB.all()).concat(await DB.allPhotos()).filter((r) => r.status !== 'sent').length;
+    const warn = waiting ? `\n\n${waiting} item(s) have NOT uploaded yet and will stay on this phone without uploading.` : '';
+    if (!confirm('Stop using this invite link on this phone?' + warn)) return;
+    Object.assign(settings, { url: '', key: '', guest: false, guestName: '' });
+    saveSettings(); toast('Invite link removed from this phone'); goHome();
+  });
+  function readInvite() {
+    const m = location.hash.match(/^#invite=([A-Za-z0-9_-]+)/);
+    if (!m) return null;
+    try { const o = JSON.parse(unb64url(m[1])); return o && o.u && o.k ? o : null; } catch (_) { return null; }
+  }
+  function applyInvite(o) {
+    history.replaceState(null, '', location.pathname + location.search);
+    const name = String(o.n || 'Guest');
+    if (settings.key === o.k) { toast(`Already set up as ${name}`); return; }
+    if (settings.key && !settings.guest &&
+      !confirm(`This phone is already set up for the THP team. Switch it to the guest link for “${name}”?\n\nOnly do this if this is not a staff phone.`)) return;
+    Object.assign(settings, { url: o.u, key: o.k, guest: true, guestName: name });
+    if (!settings.device || /^Guest – /.test(settings.device)) settings.device = 'Guest – ' + name;
+    saveSettings();
+    alert(`Welcome, ${name}!\n\nThis app is now set up for THP Ghana. Forms and photos you save upload to THP Ghana automatically, even if you are offline now (they wait until there is internet).\n\nTip: tap ⋮ → Add to Home screen so the app works without internet.`);
+  }
 
   /* ---------------- boot ---------------- */
   updateNet();
+  const invite = readInvite();
+  if (invite) applyInvite(invite);
   history.replaceState({ home: true }, '');
   (async () => {
     session = await loadSession();

@@ -182,6 +182,9 @@ input:focus, textarea:focus { outline: none; border-color: var(--teal); box-shad
 .pdflist .who { width: 100%; }
 .pdf-actions { display: flex; gap: 8px; align-items: center; }
 .pdf-actions .btn { flex: 1; }
+#picList .pdf-actions .btn { white-space: nowrap; padding: 6px 10px; }
+.pic-row { display: flex; gap: 10px; align-items: center; }
+.pic-row img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; background: #eee; }
 .icon-del { background: none; border: 1px solid var(--line); color: var(--danger); border-radius: 99px; width: 36px; height: 36px; font-size: 14px; cursor: pointer; }
 .check.toggle { margin-top: 4px; }
 .done-pdf { background: #fff; border-radius: var(--radius); padding: 14px; margin: 14px 0 6px; text-align: left; }
@@ -223,6 +226,10 @@ input:focus, textarea:focus { outline: none; border-color: var(--teal); box-shad
 .link-btn.inline { display: inline; margin: 0; padding: 0 4px; font-size: 14px; }
 .session-summary { background: #fff; border-left: 4px solid var(--navy); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 16px; }
 .session-summary small { color: var(--muted); }
+
+/* guest links */
+.guest-pill { display: inline-block; margin: 0 0 6px; padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,.18); font-size: 14px; font-weight: 600; }
+#inviteLink { font-size: 13px; word-break: break-all; min-height: 0; }
 
 /* photo consent */
 .mode-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

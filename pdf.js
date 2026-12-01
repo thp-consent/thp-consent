@@ -183,7 +183,7 @@
     // Audit + footer (pinned to the bottom of the page)
     let fy = PH - 52;
     g.fillStyle = '#ddd'; g.fillRect(L, fy - 9, W, 0.7);
-    text(`Signed electronically on device${r.device ? ' "' + r.device + '"' : ''} at ${r.createdAt || ''} · Consent ID ${r.consentId} ${r.sessionId ? ' · Group session ' + r.sessionId : ''} · App v${r.appVersion || ''} · Copy made on device`, L, fy, { size: 6.3, color: '#777' });
+    text(`Signed electronically on device${r.device ? ' "' + r.device + '"' : ''} at ${r.createdAt || ''} · Consent ID ${r.consentId} ${r.sessionId ? ' · Group session ' + r.sessionId : ''} · App v${r.appVersion || ''}${r.guestName ? ' · Collected by guest ' + r.guestName : ''} · Copy made on device`, L, fy, { size: 6.3, color: '#777' });
     text('110 West 30th Street, 6th Floor, New York, NY 10001   Tel: (212) 251-9100   Web: www.thp.org', PW / 2, fy + 14, { size: 7.5, color: '#333', align: 'center' });
     g.font = font(6, false); g.fillStyle = '#777'; g.textAlign = 'center';
     g.fillText('Ethical Image Protocol (2023) | The Hunger Project   The Hunger Project is a publicly supported organization as described in section 501(c)(3) of the', PW / 2, fy + 24);
