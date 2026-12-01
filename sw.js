@@ -1,5 +1,5 @@
 // Offline cache for the THP consent app. Bump VERSION when files change.
-const VERSION = 'thp-consent-v4';
+const VERSION = 'thp-consent-v5';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'pdf.js', 'manifest.webmanifest',
   'assets/logo.png', 'assets/examples.jpg', 'assets/icon-192.png', 'assets/icon-512.png'];
 

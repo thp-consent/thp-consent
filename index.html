@@ -44,6 +44,10 @@
         <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         Start group session
       </button>
+      <button class="btn big ghost" id="btnQuickPhoto">
+        <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        Photo consent (paper form)
+      </button>
     </div>
 
     <div class="card session-banner" id="sessionBanner" hidden>
@@ -121,6 +125,54 @@
       <small class="hint">The group photo is attached to every person's PDF and saved once in the session folder.</small>
     </div>
     <button class="btn primary big" id="btnBeginSession">Start session</button>
+  </section>
+
+  <!-- ================= PHOTO CONSENT (paper form / photo only) ================= -->
+  <section class="screen" id="screen-photo" hidden>
+    <p class="eyebrow">Photo consent</p>
+    <h1>Take the pictures</h1>
+    <p class="lead">For people who signed a paper consent form, or when you only need a picture of them.</p>
+    <div class="field">
+      <span class="label">What are you capturing?</span>
+      <div class="mode-pick" id="pcMode">
+        <button type="button" data-mode="both" class="on"><b>Person + consent form</b><small>Two pictures</small></button>
+        <button type="button" data-mode="person"><b>Person only</b><small>One picture, e.g. holding the form</small></button>
+      </div>
+    </div>
+    <label class="field req">Name the file
+      <input id="pcName" type="text" autocapitalize="words" placeholder="e.g. Ama Mensah" autocomplete="off">
+      <small class="hint" id="pcNameHint">Saved as “Name – Person.jpg” and “Name – Consent form.jpg”.</small>
+    </label>
+    <label class="field">Community <small>(optional – used for the Drive folder)</small>
+      <input id="pcCommunity" type="text" autocapitalize="words" list="communityList">
+    </label>
+    <div class="field req pc-shot" data-shot="person">
+      <span class="label">Picture of the person</span>
+      <div class="photo-row">
+        <label class="btn primary"><input type="file" accept="image/*" capture="environment" data-shot-input="person" hidden>
+          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Take picture</label>
+        <label class="btn"><input type="file" accept="image/*" data-shot-input="person" hidden>
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          Choose image</label>
+      </div>
+      <div class="photo-preview" hidden><img alt="Person"><button type="button" class="link-btn" data-shot-remove>Retake / remove</button></div>
+    </div>
+    <div class="field req pc-shot" data-shot="form">
+      <span class="label">Picture of the signed consent form</span>
+      <div class="photo-row">
+        <label class="btn primary"><input type="file" accept="image/*" capture="environment" data-shot-input="form" hidden>
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 18h4"/></svg>
+          Scan form</label>
+        <label class="btn"><input type="file" accept="image/*" data-shot-input="form" hidden>
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          Choose image</label>
+      </div>
+      <small class="hint">Lay the form flat in good light and fill the screen with the page.</small>
+      <div class="photo-preview" hidden><img alt="Consent form"><button type="button" class="link-btn" data-shot-remove>Retake / remove</button></div>
+    </div>
+    <button class="btn primary big" id="btnPcSave">Save</button>
+    <p class="hint" style="text-align:center">Pictures upload to Google Drive with your consent forms. After saving, the screen clears for the next person.</p>
   </section>
 
   <!-- ================= SETTINGS ================= -->
@@ -206,15 +258,15 @@
         <input name="age" type="number" inputmode="numeric" min="0" max="120" required>
       </div>
       <div class="field">
-        <span class="label">Gender identity</span>
+        <span class="label">Gender</span>
         <div class="chips" data-name="gender">
-          <button type="button" data-v="Female">Female</button>
           <button type="button" data-v="Male">Male</button>
-          <button type="button" data-v="Prefer not to say">Prefer not to say</button>
-          <button type="button" data-v="__other">Self-describe</button>
+          <button type="button" data-v="Female">Female</button>
         </div>
-        <input name="genderOther" type="text" placeholder="Describe" hidden>
       </div>
+      <label class="field">Brief description <small>(optional)</small>
+        <textarea name="description" rows="3" maxlength="400" placeholder="e.g. Maize farmer, leads the women's savings group"></textarea>
+      </label>
       <label class="field">Contact information <small>(if available)</small>
         <input name="contact" type="text" inputmode="tel" placeholder="Phone number or other contact">
       </label>

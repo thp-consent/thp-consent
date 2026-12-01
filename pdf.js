@@ -127,8 +127,9 @@
     y = row(L, y, [{ w: c1, label: true, text: 'Community Name:' }, { w: c2, text: r.community },
       { w: c3, label: true, text: "Do you represent your community's consent?" }, { w: c4, yesno: r.representsCommunity }]);
     y = row(L, y, [{ w: c1, label: true, text: 'Contact Information:', sub: '(if available)', minH: 30 }, { w: W - c1, text: r.contact || '' }]);
-    y = row(L, y, [{ w: c1, label: true, text: 'Gender Identity:' }, { w: c2, text: r.gender || '' },
+    y = row(L, y, [{ w: c1, label: true, text: 'Gender:' }, { w: c2, text: r.gender || '' },
       { w: c3, label: true, text: 'Age:' }, { w: c4, text: String(r.age ?? '') }]);
+    if (r.description) y = row(L, y, [{ w: c1, label: true, text: 'Brief description:' }, { w: W - c1, text: r.description }]);
     y = row(L, y, [{ w: c1, label: true, text: 'Would you like us to use a different name?' }, { w: c2, yesno: r.usePreferredName },
       { w: c3, label: true, text: 'If yes, what name would you like us to use?' }, { w: c4, text: r.preferredName || '' }]);
     y = row(L, y, [{ w: c1, label: true, text: 'Signature:' }, { w: c2, img: sigP, imgH: 40, empty: '—' },

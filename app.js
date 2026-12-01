@@ -1,4 +1,4 @@
-/* THP Ghana – offline consent form  (v1.1)
+/* THP Ghana – offline consent form  (v1.3)
  * - Forms are saved on the device (IndexedDB) and uploaded to the Google Apps Script
  *   backend when there is internet. The backend creates the Drive PDF and logs it in Google Sheets.
  * - A PDF copy is also generated on the device (pdf.js) and kept in the app / downloaded.
@@ -10,7 +10,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const form = $('#consentForm');
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.3.0';
 
   /* ---------------- settings ---------------- */
   const SETTINGS_KEY = 'thp-settings';
@@ -56,12 +56,13 @@
     open() {
       if (this._db) return Promise.resolve(this._db);
       return new Promise((res, rej) => {
-        const r = indexedDB.open('thp-consent', 3);
+        const r = indexedDB.open('thp-consent', 4);
         r.onupgradeneeded = () => {
           const db = r.result;
           if (!db.objectStoreNames.contains('forms')) db.createObjectStore('forms', { keyPath: 'consentId' });
           if (!db.objectStoreNames.contains('pdfs')) db.createObjectStore('pdfs', { keyPath: 'consentId' });
           if (!db.objectStoreNames.contains('sessions')) db.createObjectStore('sessions', { keyPath: 'sessionId' });
+          if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'photoId' });
         };
         r.onsuccess = () => { this._db = r.result; res(this._db); };
         r.onerror = () => rej(r.error);
@@ -87,6 +88,9 @@
     putSession: (rec) => DB.tx('sessions', 'readwrite', (s) => s.put(rec)),
     allSessions: () => DB.tx('sessions', 'readonly', (s) => s.getAll()),
     getSession: (id) => DB.tx('sessions', 'readonly', (s) => s.get(id)),
+    putPhoto: (rec) => DB.tx('photos', 'readwrite', (s) => s.put(rec)),
+    allPhotos: () => DB.tx('photos', 'readonly', (s) => s.getAll()),
+    delPhoto: (id) => DB.tx('photos', 'readwrite', (s) => s.delete(id)),
   };
   // Ask the browser not to clear our storage when space is low.
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -428,7 +432,6 @@
       need('fullName'); need('community');
       const a = age();
       if (a === null || a < 0 || a > 120) ok = fail(form.elements.age, 'Enter the age in years') && ok;
-      if (chips.gender === '__other' && !val('genderOther')) ok = fail(form.elements.genderOther, 'Please describe') && ok;
     }
     if (name === 'role') {
       needChip('representsCommunity'); needChip('usePreferredName');
@@ -465,7 +468,7 @@
     trapArmed = false;
     if (!fullEl.hidden) { closeFull(false); armTrap(); return; }
     if (inForm()) { armTrap(); stepBack(); return; }
-    if (!$('#screen-pdfs').hidden || !$('#screen-settings').hidden || !$('#screen-session').hidden) { armTrap(); goHome(); }
+    if (!$('#screen-pdfs').hidden || !$('#screen-settings').hidden || !$('#screen-session').hidden || !$('#screen-photo').hidden) { armTrap(); goHome(); }
   });
 
   $('#btnAgreeAll').addEventListener('click', () => {
@@ -542,7 +545,10 @@
       const el = form.elements[k]; if (!el || !el.name) return;
       if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
     });
-    Object.entries(d.chips || {}).forEach(([k, v]) => selectChip(k, v));
+    Object.entries(d.chips || {}).forEach(([k, v]) => {
+      if (k === 'gender' && v !== 'Male' && v !== 'Female') return; // older drafts had more options
+      selectChip(k, v);
+    });
     Object.entries(d.pads || {}).forEach(([k, v]) => pads[k] && v && v.strokes && v.strokes.length && pads[k].setData(v));
     setPhoto(d.photo || '');
     stepIdx = d.stepIdx || 0;
@@ -573,7 +579,8 @@
       community: val('community'),
       age: age(),
       isMinor: minor,
-      gender: chipValue('gender'),
+      gender: chips.gender || '',
+      description: val('description'),
       contact: val('contact'),
       representsCommunity: chips.representsCommunity || '',
       usePreferredName: chips.usePreferredName || '',
@@ -603,7 +610,8 @@
       ['Community', d.community],
       ['Represents community', d.representsCommunity],
       ['Age', d.age + (d.isMinor ? ' (under 18)' : '')],
-      ['Gender identity', d.gender || '—'],
+      ['Gender', d.gender || '—'],
+      ['Brief description', d.description || '—'],
       ['Contact', d.contact || '—'],
     ];
     if (d.isMinor) {
@@ -814,6 +822,21 @@
         }
         refreshHome();
       }
+      // 3) photo consents (paper form / photo only)
+      const pics = (await DB.allPhotos()).filter((r) => r.status !== 'sent').sort((a, b) => a.savedAt.localeCompare(b.savedAt));
+      for (const r of pics) {
+        try {
+          const j = await post({ type: 'photo', photo: r.data });
+          r.status = 'sent'; r.folderUrl = j.folderUrl || ''; r.sentAt = new Date().toISOString(); r.error = '';
+          r.data = undefined; // the pictures are now in Drive
+          await DB.putPhoto(r); sent++;
+        } catch (e) {
+          r.status = 'error'; r.error = e.name === 'AbortError' ? 'Timed out' : e.message;
+          await DB.putPhoto(r); failed++;
+          if (!e.fatal) break;
+        }
+        refreshHome();
+      }
       setSyncMsg(failed ? `Some forms could not upload yet (${failed}). They will retry automatically.` : sent ? `Uploaded ${sent} form${sent > 1 ? 's' : ''} ✓` : 'All forms are uploaded.');
     } catch (e) {
       if (!e.stop) throw e;
@@ -825,11 +848,13 @@
   async function pruneSent() {
     const sent = (await DB.all()).filter((r) => r.status === 'sent').sort((a, b) => b.savedAt.localeCompare(a.savedAt));
     for (const r of sent.slice(100)) await DB.del(r.consentId);
+    const sentPics = (await DB.allPhotos()).filter((r) => r.status === 'sent').sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+    for (const r of sentPics.slice(100)) await DB.delPhoto(r.photoId);
   }
   function setSyncMsg(m) { $('#syncMsg').textContent = m; }
 
   async function refreshHome() {
-    const all = (await DB.all()).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+    const all = [...await DB.all(), ...await DB.allPhotos()].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
     const pdfCount = (await DB.allPdfs()).length;
     const pending = all.filter((r) => r.status !== 'sent');
     $('#statPending').textContent = pending.length;
@@ -844,9 +869,11 @@
     $('#outbox').innerHTML = all.slice(0, 25).map((r) => {
       const badge = r.status === 'sent' ? '<span class="badge sent">Uploaded</span>'
         : r.status === 'error' ? `<span class="badge err" title="${esc(r.error)}">Retry</span>` : '<span class="badge">Waiting</span>';
-      const link = r.pdfUrl ? ` · <a href="${esc(r.pdfUrl)}" target="_blank" rel="noopener">Drive PDF</a>` : '';
-      return `<li><div class="who"><b>${esc(r.summary.name)}${r.summary.minor ? ' (minor)' : ''}</b>
-        <small>${esc(r.summary.community)} · ${esc(r.summary.date)}${link}</small></div>${badge}</li>`;
+      const link = r.pdfUrl ? ` · <a href="${esc(r.pdfUrl)}" target="_blank" rel="noopener">Drive PDF</a>`
+        : r.folderUrl ? ` · <a href="${esc(r.folderUrl)}" target="_blank" rel="noopener">Drive folder</a>` : '';
+      const tag = r.photoId ? `<span class="badge photo">${r.summary.mode === 'person' ? 'Photo' : 'Photo + form'}</span>` : '';
+      return `<li><div class="who"><b>${tag}${esc(r.summary.name)}${r.summary.minor ? ' (minor)' : ''}</b>
+        <small>${esc(r.summary.community || 'No community')} · ${esc(r.summary.date)}${link}</small></div>${badge}</li>`;
     }).join('') || '<li><div class="who"><small>No forms yet.</small></div></li>';
   }
 
@@ -937,6 +964,73 @@
   $('#btnSessionNext').addEventListener('click', () => startForm({}, { session: true }));
   $('#btnSessionBarEnd').addEventListener('click', () => {
     if (confirm('Stop this person\'s form and end the session? This person\'s form will not be saved.')) { clearDraft(); endSession(true); }
+  });
+
+  /* ---------------- photo consent (paper form + person, or person only) ---------------- */
+  const pc = { mode: 'both', shots: { person: '', form: '' } };
+  function pcSetMode(m) {
+    pc.mode = m;
+    $$('#pcMode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
+    $('.pc-shot[data-shot="form"]').hidden = m !== 'both';
+    $('.pc-shot[data-shot="person"] .label').textContent = m === 'both' ? 'Picture of the person' : 'Picture of the person (e.g. holding their consent form)';
+    $('#pcNameHint').textContent = m === 'both' ? 'Saved as “Name – Person.jpg” and “Name – Consent form.jpg”.' : 'Saved as “Name – Person.jpg”.';
+  }
+  function pcSetShot(k, d) {
+    pc.shots[k] = d || '';
+    const f = $(`.pc-shot[data-shot="${k}"]`);
+    f.classList.toggle('taken', !!d);
+    $('.photo-preview', f).hidden = !d;
+    $('.photo-preview img', f).src = d || '';
+    if (d) { f.classList.remove('invalid'); f.querySelector('.err-msg')?.remove(); }
+  }
+  function openPhotoConsent(keepCommunity) {
+    const scr = $('#screen-photo'); clearErrors(scr);
+    $('#pcName').value = '';
+    $('#pcCommunity').value = keepCommunity || '';
+    pcSetShot('person', ''); pcSetShot('form', '');
+    pcSetMode(pc.mode);
+    fillDatalist('#communityList', 'community');
+    showScreen('photo'); armTrap();
+  }
+  $('#screen-photo').addEventListener('input', (e) => {
+    const f = e.target.closest('.field'); if (f) { f.classList.remove('invalid'); f.querySelector('.err-msg')?.remove(); }
+  });
+  $('#pcMode').addEventListener('click',(e) => { const b = e.target.closest('button'); if (b) pcSetMode(b.dataset.mode); });
+  $$('[data-shot-input]').forEach((inp) => inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0]; inp.value = '';
+    if (!f) return;
+    const k = inp.dataset.shotInput;
+    try { pcSetShot(k, k === 'form' ? await shrinkImage(f, 2200, 0.85) : await shrinkImage(f, 1600, 0.8)); }
+    catch { toast('Could not read that image.'); }
+  }));
+  $$('[data-shot-remove]').forEach((b) => b.addEventListener('click', () => pcSetShot(b.closest('.pc-shot').dataset.shot, '')));
+  $('#btnQuickPhoto').addEventListener('click', () => openPhotoConsent());
+  $('#btnPcSave').addEventListener('click', async () => {
+    const scr = $('#screen-photo'); clearErrors(scr);
+    const name = $('#pcName').value.trim().replace(/\s+/g, ' ');
+    const community = $('#pcCommunity').value.trim();
+    let ok = true;
+    if (!name) ok = fail($('#pcName'), 'Give the file a name') && ok;
+    if (!pc.shots.person) ok = fail($('.pc-shot[data-shot="person"] .photo-row'), 'Take a picture of the person') && ok;
+    if (pc.mode === 'both' && !pc.shots.form) ok = fail($('.pc-shot[data-shot="form"] .photo-row'), 'Take a picture of the consent form') && ok;
+    if (!ok) { $('.invalid', scr)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); navigator.vibrate && navigator.vibrate(60); return; }
+    const btn = $('#btnPcSave'); btn.disabled = true;
+    const now = new Date();
+    const data = {
+      photoId: newConsentId().replace('THP-', 'PH-'), appVersion: APP_VERSION, device: settings.device || '',
+      createdAt: now.toISOString(), date: todayISO(), time: nowHM(),
+      mode: pc.mode, name, community, project: settings.project || '', repName: settings.rep || '',
+      personPhoto: pc.shots.person, formPhoto: pc.mode === 'both' ? pc.shots.form : '',
+    };
+    try {
+      await DB.putPhoto({ photoId: data.photoId, status: 'pending', savedAt: data.createdAt,
+        summary: { name, community, date: data.date, mode: data.mode }, data });
+    } catch (e) { alert('Could not save on this device: ' + e.message); btn.disabled = false; return; }
+    btn.disabled = false;
+    if (community) remember('community', community);
+    toast(`Saved · ${name}${navigator.onLine ? ' – uploading' : ' – will upload when online'}`, 3200);
+    openPhotoConsent(community);
+    syncAll();
   });
 
   /* ---------------- navigation ---------------- */

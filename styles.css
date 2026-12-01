@@ -97,14 +97,15 @@ h2 { font-size: 17px; margin: 0 0 10px; color: var(--navy); }
 .field .label { display: block; margin-bottom: 8px; }
 .field small { font-weight: 400; color: var(--muted); }
 .req > .label::before, label.req::before, p.req::before { content: "* "; color: var(--danger); }
-input[type=text], input[type=url], input[type=number], input[type=date], input[type=time] {
+input[type=text], input[type=url], input[type=number], input[type=date], input[type=time], textarea {
   display: block; width: 100%; margin-top: 8px;
   font: inherit; font-weight: 400; font-size: 17px; color: var(--ink);
   padding: 14px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff;
   min-height: 52px; appearance: none; -webkit-appearance: none;
 }
 .field .label + input { margin-top: 0; }
-input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(47,178,160,.2); }
+textarea { resize: vertical; min-height: 84px; line-height: 1.4; }
+input:focus, textarea:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(47,178,160,.2); }
 .invalid input, input.invalid, .invalid .chips button, .invalid .sig canvas { border-color: var(--danger) !important; }
 .err-msg { color: var(--danger); font-size: 14px; font-weight: 600; margin-top: 6px; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -222,3 +223,13 @@ input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rg
 .link-btn.inline { display: inline; margin: 0; padding: 0 4px; font-size: 14px; }
 .session-summary { background: #fff; border-left: 4px solid var(--navy); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 16px; }
 .session-summary small { color: var(--muted); }
+
+/* photo consent */
+.mode-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mode-pick button { font: inherit; text-align: left; padding: 14px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; min-height: 72px; }
+.mode-pick button b { display: block; font-size: 16px; }
+.mode-pick button small { display: block; font-size: 13px; margin-top: 3px; }
+.mode-pick button.on { border-color: var(--navy); background: var(--navy); color: #fff; }
+.mode-pick button.on small { color: rgba(255,255,255,.8); }
+.pc-shot.taken .photo-row { display: none; }
+.badge.photo { background: #e8e9f5; color: var(--navy); margin-right: 6px; }
