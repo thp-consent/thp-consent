@@ -10,7 +10,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const form = $('#consentForm');
-  const APP_VERSION = '1.3.0';
+  const APP_VERSION = '1.3.1';
 
   /* ---------------- settings ---------------- */
   const SETTINGS_KEY = 'thp-settings';
@@ -1086,5 +1086,12 @@
   })();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
+    // When a new version takes over, reload once so all files are the new ones (only on the home screen).
+    let hadController = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) { hadController = true; return; }
+      if (reloaded || !$('#screen-home') || $('#screen-home').hidden) return;
+      reloaded = true; location.reload();
+    });
   }
 })();
