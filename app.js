@@ -10,7 +10,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const form = $('#consentForm');
-  const APP_VERSION = '1.4.0';
+  const APP_VERSION = '1.4.1';
 
   /* ---------------- settings ---------------- */
   const SETTINGS_KEY = 'thp-settings';
@@ -291,7 +291,7 @@
     if (other) other.hidden = v !== '__other';
     if (name === 'usePreferredName') $('#prefNameWrap').hidden = v !== 'Yes';
   }
-  $$('.chips').forEach((group) => {
+  $$('.chips[data-name]').forEach((group) => {
     const name = group.dataset.name;
     group.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
@@ -306,6 +306,45 @@
     if (v === '__other') return (form.elements[name + 'Other']?.value || '').trim() || 'Other';
     return v;
   };
+
+  /* ---------------- date: "Use today" or "Choose date" (no time) ---------------- */
+  const prettyDate = (iso) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
+    return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  function DateField(el) {
+    const inp = $('input[type=date]', el), show = $('.date-show', el);
+    const paint = () => {
+      $$('.date-chips button', el).forEach((b) => b.classList.toggle('on', b.dataset.d === el.dataset.mode));
+      inp.hidden = el.dataset.mode !== 'pick';
+      show.textContent = inp.value ? (inp.value === todayISO() ? 'Today · ' : '') + prettyDate(inp.value) : 'Tap the box above to pick the day';
+    };
+    const api = {
+      el,
+      get: () => inp.value,
+      today() { el.dataset.mode = 'today'; inp.max = todayISO(); inp.value = todayISO(); paint(); },
+      set(v) { inp.max = todayISO(); if (!v || v === todayISO()) return api.today(); el.dataset.mode = 'pick'; inp.value = v; paint(); },
+      check() {
+        const v = inp.value;
+        if (!v) return fail(el, 'Choose the date');
+        if (v > todayISO()) return fail(el, "The date can't be in the future");
+        return true;
+      },
+    };
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('.date-chips button'); if (!b) return;
+      el.classList.remove('invalid'); el.querySelector('.err-msg')?.remove();
+      if (b.dataset.d === 'today') { api.today(); saveDraftSoon(); return; }
+      el.dataset.mode = 'pick'; inp.max = todayISO(); paint();
+      try { inp.showPicker(); } catch (_) { inp.focus(); }
+    });
+    inp.addEventListener('change', () => { paint(); el.classList.remove('invalid'); el.querySelector('.err-msg')?.remove(); });
+    api.today();
+    return api;
+  }
+  const formDate = DateField($('#formDateField'));
+  const sesDate = DateField($('#sesDateField'));
+  const pcDate = DateField($('#pcDateField'));
 
   /* ---------------- photo ---------------- */
   let photoData = '';
@@ -381,16 +420,16 @@
       $('#partSigLabel').textContent = minor ? "Child's signature or mark (optional)" : 'Participant signature or mark';
       $('#partSigField').classList.toggle('req', !minor);
       $('#photoLabel').innerHTML = inSession ? 'Individual photo <small>(optional – the group photo is already taken)</small>' : 'Photo of participant <small>(optional)</small>';
+      $('#formDateField').hidden = inSession;
+      formDate.set(val('consentDate'));
       const sum = $('#sessionSummary');
       sum.hidden = !inSession;
       if (inSession) {
-        sum.innerHTML = `<b>${esc(val('fullName'))}</b>${chips.usePreferredName === 'Yes' && val('preferredName') ? ' (“' + esc(val('preferredName')) + '”)' : ''} · ${esc(val('age'))} yrs${isMinor() ? ' · guardian: ' + esc(val('guardianName')) : ''}<br><small>Check the name with the participant – the form is saved when you tap Save.</small>`;
+        sum.innerHTML = `<b>${esc(val('fullName'))}</b>${chips.usePreferredName === 'Yes' && val('preferredName') ? ' (“' + esc(val('preferredName')) + '”)' : ''} · ${esc(val('age'))} yrs${isMinor() ? ' · guardian: ' + esc(val('guardianName')) : ''} · ${esc(prettyDate(session.data.date))}<br><small>Check the name with the participant – the form is saved when you tap Save.</small>`;
       }
     }
     if (name === 'rep') {
       if (pads.repSignature.isEmpty() && hasSig(settings.repSig) && (!val('repName') || val('repName') === settings.rep)) pads.repSignature.setData(settings.repSig);
-      if (!val('consentDate')) form.elements.consentDate.value = todayISO();
-      if (!val('consentTime')) form.elements.consentTime.value = nowHM();
       const last = JSON.parse(localStorage.getItem('thp-rep-sig') || 'null');
       const has = last && ((last.data && last.data.strokes && last.data.strokes.length) || (last.strokes && last.strokes.length));
       $('#btnReuseRepSig').hidden = !has;
@@ -444,7 +483,8 @@
     }
     if (name === 'guardian') { need('guardianName'); needChip('guardianRelationship'); needSig('guardianSignature'); }
     if (name === 'sign' && !isMinor()) needSig('participantSignature');
-    if (name === 'rep') { need('project'); need('repName'); need('consentDate'); need('consentTime'); needSig('repSignature'); }
+    if (name === 'sign' && !inSession && !formDate.check()) ok = false;
+    if (name === 'rep') { need('project'); need('repName'); needSig('repSignature'); }
 
     if (!ok) {
       const first = $('.invalid', scope);
@@ -498,6 +538,7 @@
     form.elements.community.value = keep.community || '';
     form.elements.project.value = keep.project || settings.project || '';
     form.elements.repName.value = keep.repName || settings.rep || '';
+    formDate.today();
     fillDatalist('#communityList', 'community');
     fillDatalist('#projectList', 'project');
   }
@@ -602,9 +643,10 @@
     };
   }
   function repDetails() {
-    if (inSession) return { project: session.data.project, repName: session.data.repName, repSignature: session.data.repSignature, consentDate: todayISO(), consentTime: nowHM() };
-    if (skipRep()) return { project: settings.project, repName: settings.rep, repSignature: sigURL(settings.repSig), consentDate: todayISO(), consentTime: nowHM() };
-    return { project: val('project'), repName: val('repName'), repSignature: pads.repSignature.toDataURL(), consentDate: val('consentDate'), consentTime: val('consentTime') };
+    const consentDate = inSession ? (session.data.date || todayISO()) : (val('consentDate') || todayISO());
+    if (inSession) return { project: session.data.project, repName: session.data.repName, repSignature: session.data.repSignature, consentDate, consentTime: '' };
+    if (skipRep()) return { project: settings.project, repName: settings.rep, repSignature: sigURL(settings.repSig), consentDate, consentTime: '' };
+    return { project: val('project'), repName: val('repName'), repSignature: pads.repSignature.toDataURL(), consentDate, consentTime: '' };
   }
 
   function buildReview() {
@@ -629,7 +671,7 @@
     rows.push(['Project / activity', d.project]);
     rows.push(['THP representative', skipRep() ? { html: `${esc(d.repName)} <small>(from Settings)</small> <button type="button" class="link-btn inline" id="btnChangeRep">Change</button>` } : d.repName]);
     rows.push(['Rep. signature', img(d.repSignature)]);
-    rows.push(['Date & time', `${d.consentDate} · ${d.consentTime}`]);
+    rows.push(['Date', prettyDate(d.consentDate)]);
     $('#reviewList').innerHTML = rows.map(([k, v]) =>
       `<div><dt>${esc(k)}</dt><dd>${typeof v === 'object' ? v.html : esc(v)}</dd></div>`).join('');
     $('#btnChangeRep')?.addEventListener('click', () => {
@@ -918,6 +960,7 @@
     clearErrors(scr);
     $('#sesCommunity').value = '';
     $('#sesProject').value = settings.project || '';
+    sesDate.today();
     $('#sesRep').value = settings.rep || '';
     setGroupPhoto('');
     fillDatalist('#communityList', 'community');
@@ -934,6 +977,7 @@
       if (!$(sel).value.trim()) ok = fail($(sel), msg) && ok;
     });
     if (sesPad.isEmpty()) ok = fail(sesPad.host, 'A signature is required') && ok;
+    if (!sesDate.check()) ok = false;
     if (!ok) { $('.invalid', scr)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (!groupPhoto && !confirm('No group photo yet. Start the session without one?')) return;
     const community = $('#sesCommunity').value.trim(), project = $('#sesProject').value.trim(), repName = $('#sesRep').value.trim();
@@ -943,7 +987,7 @@
       sessionId, status: 'pending', closed: false, people: 0, minors: 0, createdAt: now,
       data: {
         sessionId, sessionName: `${community} – ${project}`, community, project, repName,
-        repSignature: sesPad.toDataURL(), groupPhoto, date: todayISO(),
+        repSignature: sesPad.toDataURL(), groupPhoto, date: sesDate.get(),
         device: settings.device || '', createdAt: now, appVersion: APP_VERSION,
       },
     };
@@ -994,10 +1038,11 @@
     $('.photo-preview img', f).src = d || '';
     if (d) { f.classList.remove('invalid'); f.querySelector('.err-msg')?.remove(); }
   }
-  function openPhotoConsent(keepCommunity) {
+  function openPhotoConsent(keepCommunity, keepDate) {
     const scr = $('#screen-photo'); clearErrors(scr);
     $('#pcName').value = '';
     $('#pcCommunity').value = keepCommunity || '';
+    pcDate.set(keepDate || '');
     pcSetShot('person', ''); pcSetShot('form', '');
     pcSetMode(pc.mode);
     fillDatalist('#communityList', 'community');
@@ -1021,6 +1066,7 @@
     const name = $('#pcName').value.trim().replace(/\s+/g, ' ');
     const community = $('#pcCommunity').value.trim();
     let ok = true;
+    if (!pcDate.check()) ok = false;
     if (!name) ok = fail($('#pcName'), 'Give the file a name') && ok;
     if (!pc.shots.person) ok = fail($('.pc-shot[data-shot="person"] .photo-row'), 'Take a picture of the person') && ok;
     if (pc.mode === 'both' && !pc.shots.form) ok = fail($('.pc-shot[data-shot="form"] .photo-row'), 'Take a picture of the consent form') && ok;
@@ -1030,7 +1076,7 @@
     const data = {
       photoId: newConsentId().replace('THP-', 'PH-'), appVersion: APP_VERSION, device: settings.device || '',
       guestName: settings.guest ? settings.guestName : '',
-      createdAt: now.toISOString(), date: todayISO(), time: nowHM(),
+      createdAt: now.toISOString(), date: pcDate.get(), time: '',
       mode: pc.mode, name, community, project: settings.project || '', repName: settings.rep || '',
       personPhoto: pc.shots.person, formPhoto: pc.mode === 'both' ? pc.shots.form : '',
     };
@@ -1046,7 +1092,7 @@
     if (community) remember('community', community);
     if (settings.autoDownload) downloadPics(copy);
     toast(`Saved · ${name}${navigator.onLine ? ' – uploading' : ' – will upload when online'}`, 3200);
-    openPhotoConsent(community);
+    openPhotoConsent(community, data.date);
     syncAll();
   });
 

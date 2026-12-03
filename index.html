@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=1.4.0">
+  <link rel="stylesheet" href="styles.css?v=1.4.1">
 </head>
 <body>
 
@@ -115,6 +115,15 @@
     <label class="field req">Project or activity
       <input id="sesProject" type="text" list="projectList">
     </label>
+    <div class="field req date-field" id="sesDateField">
+      <span class="label">Date of the session</span>
+      <div class="chips date-chips">
+        <button type="button" data-d="today">Use today</button>
+        <button type="button" data-d="pick">Choose date</button>
+      </div>
+      <input type="date" hidden>
+      <small class="hint date-show"></small>
+    </div>
     <label class="field req">THP representative name
       <input id="sesRep" type="text" autocapitalize="words">
     </label>
@@ -161,6 +170,16 @@
     <label class="field">Community <small>(optional – used for the Drive folder)</small>
       <input id="pcCommunity" type="text" autocapitalize="words" list="communityList">
     </label>
+    <div class="field req date-field" id="pcDateField">
+      <span class="label">Date of consent</span>
+      <div class="chips date-chips">
+        <button type="button" data-d="today">Use today</button>
+        <button type="button" data-d="pick">Choose date</button>
+      </div>
+      <input type="date" hidden>
+      <small class="hint date-show"></small>
+      <small class="hint">For an older paper form, choose the date it was signed. The date stays for the next person.</small>
+    </div>
     <div class="field req pc-shot" data-shot="person">
       <span class="label">Picture of the person</span>
       <div class="photo-row">
@@ -384,6 +403,16 @@
           <button type="button" class="link-btn" id="btnRemovePhoto">Remove photo</button>
         </div>
       </div>
+      <div class="field req date-field" id="formDateField">
+      <span class="label">Date of consent</span>
+      <div class="chips date-chips">
+        <button type="button" data-d="today">Use today</button>
+        <button type="button" data-d="pick">Choose date</button>
+      </div>
+      <input type="date" name="consentDate" hidden>
+      <small class="hint date-show"></small>
+      <small class="hint">Choose another date if the consent was given on an earlier day.</small>
+    </div>
     </section>
 
     <!-- Step 6: THP representative -->
@@ -397,10 +426,6 @@
       <label class="field req">THP representative name
         <input name="repName" type="text" autocapitalize="words">
       </label>
-      <div class="row2">
-        <label class="field req">Date<input name="consentDate" type="date"></label>
-        <label class="field req">Time<input name="consentTime" type="time"></label>
-      </div>
       <div class="field req">
         <span class="label">THP representative signature</span>
         <div class="sig" data-sig="repSignature"></div>
@@ -462,7 +487,7 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="pdf.js?v=1.4.0"></script>
-<script src="app.js?v=1.4.0"></script>
+<script src="pdf.js?v=1.4.1"></script>
+<script src="app.js?v=1.4.1"></script>
 </body>
 </html>
