@@ -25,7 +25,7 @@
     g.textBaseline = 'alphabetic';
 
     const [logo, sigP, sigG, sigR, photo, groupPh] = await Promise.all([
-      loadImg('assets/logo.png'), loadImg(r.participantSignature), loadImg(r.guardianSignature),
+      loadImg(new URL('assets/logo.png', document.baseURI).href), loadImg(r.participantSignature), loadImg(r.guardianSignature),
       loadImg(r.repSignature), loadImg(r.photo), loadImg(r.groupPhoto),
     ]);
 
@@ -156,6 +156,7 @@
     const r1 = W * 0.14, r3 = W * 0.12, r2 = W * 0.36, r4 = W - r1 - r2 - r3;
     y = row(L, y, [{ w: r1, label: true, text: 'Full Name:' }, { w: r2, text: r.repName },
       { w: r3, label: true, text: 'Signature:' }, { w: r4, img: sigR, imgH: 36 }]);
+    if (r.repRole) y = row(L, y, [{ w: r1, label: true, text: 'Role / position:' }, { w: W - r1, text: r.repRole }]);
     y = row(L, y, [{ w: r1, label: true, text: 'Project / activity:' }, { w: W - r1, text: r.project || '' }]);
 
     // Photos (individual and/or group)

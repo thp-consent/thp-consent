@@ -3,491 +3,392 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#32347C">
+  <meta name="theme-color" content="#32347C" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121427" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="THP Consent">
-  <title>THP Ghana · Consent Form</title>
+  <title>THP Ghana · Consent</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=1.4.1">
+  <link rel="stylesheet" href="styles.css?v=2.0">
 </head>
 <body>
 
-<header class="topbar">
-  <button class="icon-btn" id="btnHome" aria-label="Home" hidden>
-    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
-  </button>
-  <img src="assets/logo.png" alt="The Hunger Project Ghana" class="topbar-logo">
-  <div class="topbar-title">
-    <strong>Release &amp; Consent Form</strong>
-    <span id="netStatus" class="net">Checking…</span>
-  </div>
-  <button class="icon-btn" id="btnSettings" aria-label="Settings">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-  </button>
-  <div class="progress" id="progress" hidden><div class="progress-bar" id="progressBar"></div></div>
+<header class="appbar" id="appbar">
+  <button type="button" class="ibtn" id="btnBack" aria-label="Back" hidden></button>
+  <img src="assets/logo.png" alt="" class="appbar-logo" id="appbarLogo">
+  <div class="appbar-title"><strong id="appTitle">THP Consent</strong><span id="appSub"></span></div>
+  <span class="net" id="netPill" role="status"></span>
+  <div class="progress" id="progress" hidden><div id="progressBar"></div></div>
 </header>
 
 <main id="main">
 
-  <!-- ================= HOME ================= -->
-  <section class="screen" id="screen-home">
-    <div class="hero">
-      <h1>Informed Consent</h1>
-      <p>Collect consent for photos, video, audio and stories — even without internet. Forms upload automatically when you're back online.</p>
-      <p class="guest-pill" id="guestHome" hidden></p>
-      <button class="btn primary big" id="btnNew">
-        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        New consent form
-      </button>
-      <button class="btn big ghost" id="btnStartSession">
-        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        Start group session
-      </button>
-      <button class="btn big ghost" id="btnQuickPhoto">
-        <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        Photo consent (paper form)
-      </button>
+  <!-- ================= COLLECT (home) ================= -->
+  <section class="screen" id="scr-collect">
+    <div class="today" id="todayCard">
+      <div class="today-top"><span>Today</span><span id="todayDate"></span></div>
+      <div class="today-stats">
+        <div><b id="stForms">0</b><small>forms</small></div>
+        <div><b id="stPhotos">0</b><small>photos</small></div>
+        <div><b id="stWaiting">0</b><small id="stWaitingLbl">waiting</small></div>
+      </div>
+      <button type="button" class="today-sync" id="btnSyncNow"><span id="syncLine">Checking…</span></button>
     </div>
 
-    <div class="card session-banner" id="sessionBanner" hidden>
-      <p class="eyebrow">Group session in progress</p>
-      <h2 id="sbHomeName"></h2>
-      <p class="hint" id="sbHomeCount"></p>
+    <div id="banners"></div>
+
+    <div class="card session-card" id="sessionCard" hidden>
+      <div class="sc-head"><span class="ic-badge" data-icon="people"></span>
+        <div><b id="scName"></b><small id="scMeta"></small></div></div>
+      <div class="chips-row" id="scPeople"></div>
       <div class="row2">
-        <button class="btn primary" id="btnSessionNext">Add next person</button>
-        <button class="btn" id="btnSessionEnd">End session</button>
+        <button type="button" class="btn filled" id="btnScNext">Next person</button>
+        <button type="button" class="btn tonal" id="btnScEnd">End session</button>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-head">
-        <h2>On this device</h2>
-        <button class="btn small" id="btnSync">Sync now</button>
-      </div>
-      <div class="stats three">
-        <div><b id="statPending">0</b><span>Waiting to upload</span></div>
-        <div><b id="statSent">0</b><span>Uploaded</span></div>
-        <div><b id="statPdfs">0</b><span>PDFs on device</span></div>
-      </div>
-      <button class="btn big" id="btnPdfs">
-        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 18h4"/></svg>
-        PDFs saved on this device</button>
-      <button class="btn big" id="btnPics">
-        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-        Photos saved on this device <span id="picCount"></span></button>
-      <p class="hint" id="syncMsg"></p>
-      <ul class="outbox" id="outbox"></ul>
+    <button type="button" class="hero-btn" id="btnNewForm">
+      <span class="hb-ic" data-icon="add"></span>
+      <span><b>New consent form</b><small>One person · about 3 minutes</small></span>
+    </button>
+    <div class="tile-row">
+      <button type="button" class="tile" id="btnNewSession"><span data-icon="people"></span><b>Group session</b><small>Many people, one place</small></button>
+      <button type="button" class="tile" id="btnNewPhoto"><span data-icon="camera"></span><b>Photo consent</b><small>Paper form or person</small></button>
     </div>
+    <p class="guest-pill" id="guestPill" hidden></p>
+    <p class="foot-note">Works without internet. Everything is saved on this phone first and uploads by itself when there is internet.</p>
   </section>
 
-  <!-- ================= PHOTOS on device ================= -->
-  <section class="screen" id="screen-pics" hidden>
-    <h1>Photos on this device</h1>
-    <p class="lead" id="picSummary"></p>
-    <input id="picSearch" type="text" placeholder="Search name, community or date" autocomplete="off">
-    <div class="card" style="margin-top:12px">
-      <ul class="outbox pdflist" id="picList"></ul>
+  <!-- ================= SAVED ================= -->
+  <section class="screen" id="scr-saved" hidden>
+    <label class="search"><span data-icon="search"></span><input type="search" id="savedSearch" placeholder="Search names, communities, IDs" autocomplete="off"></label>
+    <div class="filter-chips" id="savedFilters" role="tablist">
+      <button type="button" data-f="all" class="on">All</button>
+      <button type="button" data-f="attention">Needs attention</button>
+      <button type="button" data-f="waiting">Waiting</button>
+      <button type="button" data-f="form">Forms</button>
+      <button type="button" data-f="photo">Photos</button>
+      <button type="button" data-f="session">Sessions</button>
+      <button type="button" data-f="withdrawal">Requests</button>
     </div>
-    <p class="hint">These copies stay on this device even after they are uploaded. Delete old ones once they are safely in Google Drive.</p>
+    <div class="local-share" id="localShare" hidden>
+      <p><b id="localShareN"></b> not yet saved to Google Drive.</p>
+      <button type="button" class="btn filled" id="btnShareAll"><span data-icon="drive"></span>Save all to Drive</button>
+    </div>
+    <div id="savedList"></div>
+    <p class="foot-note" id="savedFoot"></p>
   </section>
 
-  <!-- ================= PDFs ================= -->
-  <section class="screen" id="screen-pdfs" hidden>
-    <h1>PDFs on this device</h1>
-    <p class="lead" id="pdfSummary"></p>
-    <input id="pdfSearch" type="text" placeholder="Search name, community, date or ID" autocomplete="off">
-    <div class="card" style="margin-top:12px">
-      <ul class="outbox pdflist" id="pdfList"></ul>
-    </div>
-    <p class="hint">These copies stay on this device even after the form is uploaded. They contain signatures and photos, so delete old copies once they are safely in Google Drive.</p>
-  </section>
-
-  <!-- ================= GROUP SESSION SETUP ================= -->
-  <section class="screen" id="screen-session" hidden>
-    <p class="eyebrow">Group session</p>
-    <h1>Set up the session</h1>
-    <p class="lead">Fill this in once. Everyone you add uses these details, so each person only needs their consent, name, age and signature.</p>
-    <label class="field req">Community name
-      <input id="sesCommunity" type="text" autocapitalize="words" list="communityList">
-    </label>
-    <label class="field req">Project or activity
-      <input id="sesProject" type="text" list="projectList">
-    </label>
-    <div class="field req date-field" id="sesDateField">
-      <span class="label">Date of the session</span>
-      <div class="chips date-chips">
-        <button type="button" data-d="today">Use today</button>
-        <button type="button" data-d="pick">Choose date</button>
-      </div>
-      <input type="date" hidden>
-      <small class="hint date-show"></small>
-    </div>
-    <label class="field req">THP representative name
-      <input id="sesRep" type="text" autocapitalize="words">
-    </label>
-    <div class="field req">
-      <span class="label">THP representative signature</span>
-      <div class="sig" id="sesRepSig"></div>
-      <small class="hint">Signed once – it goes on every form in this session.</small>
-    </div>
-    <div class="field">
-      <span class="label">Group photo <small>(recommended)</small></span>
-      <div class="photo-row">
-        <label class="btn"><input type="file" accept="image/*" capture="environment" data-groupphoto hidden>
-          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          Take picture</label>
-        <label class="btn"><input type="file" accept="image/*" data-groupphoto hidden>
-          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-          Choose image</label>
-      </div>
-      <div class="photo-preview" id="groupPreview" hidden>
-        <img alt="Group photo">
-        <button type="button" class="link-btn" id="btnRemoveGroupPhoto">Remove photo</button>
-      </div>
-      <small class="hint">The group photo is attached to every person's PDF and saved once in the session folder.</small>
-    </div>
-    <button class="btn primary big" id="btnBeginSession">Start session</button>
-  </section>
-
-  <!-- ================= PHOTO CONSENT (paper form / photo only) ================= -->
-  <section class="screen" id="screen-photo" hidden>
-    <p class="eyebrow">Photo consent</p>
-    <h1>Take the pictures</h1>
-    <p class="lead">For people who signed a paper consent form, or when you only need a picture of them.</p>
-    <div class="field">
-      <span class="label">What are you capturing?</span>
-      <div class="mode-pick" id="pcMode">
-        <button type="button" data-mode="both" class="on"><b>Person + consent form</b><small>Two pictures</small></button>
-        <button type="button" data-mode="person"><b>Person only</b><small>One picture, e.g. holding the form</small></button>
-      </div>
-    </div>
-    <label class="field req">Name the file
-      <input id="pcName" type="text" autocapitalize="words" placeholder="e.g. Ama Mensah" autocomplete="off">
-      <small class="hint" id="pcNameHint">Saved as “Name – Person.jpg” and “Name – Consent form.jpg”.</small>
-    </label>
-    <label class="field">Community <small>(optional – used for the Drive folder)</small>
-      <input id="pcCommunity" type="text" autocapitalize="words" list="communityList">
-    </label>
-    <div class="field req date-field" id="pcDateField">
-      <span class="label">Date of consent</span>
-      <div class="chips date-chips">
-        <button type="button" data-d="today">Use today</button>
-        <button type="button" data-d="pick">Choose date</button>
-      </div>
-      <input type="date" hidden>
-      <small class="hint date-show"></small>
-      <small class="hint">For an older paper form, choose the date it was signed. The date stays for the next person.</small>
-    </div>
-    <div class="field req pc-shot" data-shot="person">
-      <span class="label">Picture of the person</span>
-      <div class="photo-row">
-        <label class="btn primary"><input type="file" accept="image/*" capture="environment" data-shot-input="person" hidden>
-          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          Take picture</label>
-        <label class="btn"><input type="file" accept="image/*" data-shot-input="person" hidden>
-          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-          Choose image</label>
-      </div>
-      <div class="photo-preview" hidden><img alt="Person"><button type="button" class="link-btn" data-shot-remove>Retake / remove</button></div>
-    </div>
-    <div class="field req pc-shot" data-shot="form">
-      <span class="label">Picture of the signed consent form</span>
-      <div class="photo-row">
-        <label class="btn primary"><input type="file" accept="image/*" capture="environment" data-shot-input="form" hidden>
-          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 18h4"/></svg>
-          Scan form</label>
-        <label class="btn"><input type="file" accept="image/*" data-shot-input="form" hidden>
-          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-          Choose image</label>
-      </div>
-      <small class="hint">Lay the form flat in good light and fill the screen with the page.</small>
-      <div class="photo-preview" hidden><img alt="Consent form"><button type="button" class="link-btn" data-shot-remove>Retake / remove</button></div>
-    </div>
-    <button class="btn primary big" id="btnPcSave">Save</button>
-    <p class="hint" style="text-align:center">Pictures upload to Google Drive and a copy stays on this device (Home → Photos saved on this device). After saving, the screen clears for the next person.</p>
+  <!-- ================= ITEM DETAIL ================= -->
+  <section class="screen" id="scr-detail" hidden>
+    <div class="detail-head" id="dtHead"></div>
+    <div class="card list" id="dtRows"></div>
+    <div class="advice" id="dtAdvice" hidden></div>
+    <div class="stack" id="dtActions"></div>
   </section>
 
   <!-- ================= SETTINGS ================= -->
-  <section class="screen" id="screen-settings" hidden>
-    <h1>Settings</h1>
+  <section class="screen" id="scr-settings" hidden>
+
+    <h2 class="sec">Where forms go</h2>
     <div class="card" id="guestCard" hidden>
-      <h2>Guest link</h2>
-      <p class="hint" style="margin:0 0 12px">This phone is using an invite link from THP Ghana as <b id="guestNameShow"></b>. Forms and photos you save go straight to THP Ghana's Google Drive. A PDF copy also stays on this phone so you can share it.</p>
-      <button class="btn" id="btnTestGuest">Test connection</button>
-      <p class="hint" id="testMsgGuest"></p>
-      <button class="link-btn" id="btnLeaveGuest">Stop using this invite link</button>
+      <p class="big-line">Guest of THP Ghana · <b id="guestNameShow"></b></p>
+      <p class="muted">Forms and photos you collect upload to THP Ghana's Google Drive.</p>
+      <div class="row2"><button type="button" class="btn tonal" id="btnTestGuest">Test connection</button>
+        <button type="button" class="btn text danger" id="btnLeaveGuest">Stop using this link</button></div>
+      <p class="msg" id="testMsgGuest" role="status"></p>
     </div>
-    <div class="card" id="inviteCard">
-      <h2>Invite someone</h2>
-      <p class="hint" style="margin:-4px 0 12px">Make a link for someone outside the team, on another phone or in another place. When they open it, the app sets itself up and everything they collect comes to your Google Drive. Turn a link off any time in the Sheet's <b>Guests</b> tab.</p>
-      <label class="field">Their name
-        <input id="invName" type="text" autocapitalize="words" placeholder="e.g. Kofi Asare – Tamale field team" autocomplete="off">
-      </label>
-      <button class="btn primary" id="btnMakeInvite">Create invite link</button>
-      <p class="hint" id="inviteMsg"></p>
-      <div id="inviteOut" hidden>
-        <textarea id="inviteLink" rows="3" readonly></textarea>
-        <div class="row2" style="margin-top:10px">
-          <button class="btn" id="btnCopyInvite">Copy link</button>
-          <button class="btn primary" id="btnShareInvite">Share</button>
-        </div>
+
+    <div id="modeCard">
+      <div class="radio-cards" id="modePick" role="radiogroup" aria-label="Where forms go">
+        <button type="button" role="radio" data-mode="script"><span data-icon="link"></span><span><b>THP team link</b><small>Upload link + team key from THP Ghana. Files go to THP's Drive and Sheet.</small></span></button>
+        <button type="button" role="radio" data-mode="drive" id="modeDriveBtn"><span data-icon="drive"></span><span><b>Sign in with Google</b><small>Easiest. Files go into your own Google Drive, with a register Sheet.</small></span></button>
+        <button type="button" role="radio" data-mode="local"><span data-icon="phone"></span><span><b>Only on this phone</b><small>Nothing uploads. Save each PDF to Drive yourself with one tap.</small></span></button>
+      </div>
+
+      <div class="card" id="cfgScript" hidden>
+        <label class="field">Upload link
+          <input id="setUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
+        <div class="field"><span class="label">Team key</span>
+          <div class="pw"><input id="setKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="off">
+          <button type="button" class="ibtn" id="btnEye" aria-label="Show team key"></button></div></div>
+        <div class="row2"><button type="button" class="btn tonal" id="btnTest">Test connection</button>
+          <button type="button" class="btn text" id="btnStaffQr"><span data-icon="qr"></span>Set up another staff phone</button></div>
+        <p class="msg" id="testMsg" role="status"></p>
+      </div>
+
+      <div class="card" id="cfgDrive" hidden>
+        <div id="driveOff"><p>Tap the button and choose your Google account. The app makes a folder <b>THP Ghana – Consent Forms</b> and a register Sheet in your Drive. It can't see any of your other files.</p>
+          <button type="button" class="btn filled" id="btnDriveConnect"><span data-icon="drive"></span>Sign in with Google</button></div>
+        <div id="driveOn" hidden><p class="big-line">Signed in · <b id="driveEmail"></b></p>
+          <div class="row2"><a class="btn tonal" id="driveFolderLink" target="_blank" rel="noopener">Open folder</a>
+            <a class="btn tonal" id="driveSheetLink" target="_blank" rel="noopener">Open register</a></div>
+          <button type="button" class="btn text danger" id="btnDriveOut">Sign out</button></div>
+        <p class="msg" id="driveMsg" role="status"></p>
+      </div>
+      <div class="card" id="cfgDriveNone" hidden><p class="muted">“Sign in with Google” is not switched on for this app yet. The THP admin turns it on once (see SETUP-GOOGLE-SIGNIN.md). Until then, use the THP team link or keep forms on this phone.</p></div>
+
+      <div class="card" id="cfgLocal" hidden><p>Forms and photos stay on this phone. After each form, tap <b>Save to Google Drive</b> and pick Drive. The <b>Saved</b> tab shows what is not in Drive yet. If you later add a THP team link, everything waiting uploads by itself.</p></div>
+    </div>
+
+    <div id="inviteSection">
+      <h2 class="sec">Invite someone</h2>
+      <div class="card">
+        <p class="muted">Give a volunteer or partner their own link or QR code. They scan it, the app opens and sets itself up, and their forms come to THP Ghana. You can turn a link off in the Sheet's Guests tab.</p>
+        <label class="field">Their name<input id="invName" type="text" autocapitalize="words" placeholder="e.g. Ama Owusu – Asutsuare volunteers" autocomplete="off"></label>
+        <button type="button" class="btn filled" id="btnMakeInvite"><span data-icon="qr"></span>Make invite link + QR</button>
+        <p class="msg" id="inviteMsg" role="status"></p>
+        <div id="inviteList" class="invite-list"></div>
       </div>
     </div>
-    <div class="card" id="connCard">
-      <h2>Connection</h2>
-      <label class="field">Upload link (Google Apps Script URL)
-        <input id="setUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-      </label>
-      <label class="field">Team key
-        <input id="setKey" type="text" placeholder="From the setup step" autocomplete="off" autocapitalize="off">
-      </label>
-      <button class="btn" id="btnTest">Test connection</button>
-      <p class="hint" id="testMsg"></p>
-    </div>
+
+    <h2 class="sec">My details</h2>
     <div class="card">
-      <h2>Defaults for this device</h2>
-      <label class="field">Device / team name
-        <input id="setDevice" type="text" placeholder="e.g. Tablet 2 – Media team">
-      </label>
-      <label class="field">Current project or activity
-        <input id="setProject" type="text" placeholder="Update this when the activity changes">
-      </label>
+      <p class="muted">Filled in on every form, so you don't type them each time.</p>
+      <label class="field">My full name<input id="setRep" type="text" autocapitalize="words" autocomplete="name"></label>
+      <label class="field">My role / position<input id="setRole" type="text" autocapitalize="words" list="roleList" placeholder="e.g. Programme Officer"></label>
+      <label class="field">Project or activity<input id="setProject" type="text" list="projectList" placeholder="e.g. Epicentre visit"></label>
+      <div class="field"><span class="label">My signature</span><div id="setRepSig"></div></div>
+      <label class="field">Name of this phone <small>(optional)</small><input id="setDevice" type="text" placeholder="e.g. Comms phone 1"></label>
     </div>
-    <div class="card">
-      <h2>My THP representative details</h2>
-      <p class="hint" style="margin:-4px 0 12px">Save your name and signature once. When your name, signature and the current project are filled in, the THP representative page is skipped on every form (you can still change it on the review page).</p>
-      <label class="field">My name
-        <input id="setRep" type="text" autocapitalize="words" placeholder="e.g. Kofi Mensah">
-      </label>
-      <div class="field">
-        <span class="label">My signature</span>
-        <div class="sig" id="setRepSig"></div>
-      </div>
-      <label class="check toggle"><input type="checkbox" id="setAutoDownload"><span>Also save each PDF and photo to the device's <b>Downloads</b> folder automatically</span></label>
-      <small class="hint">A copy is always kept inside the app (PDFs and Photos screens), whatever this setting.</small>
+
+    <h2 class="sec">Read aloud</h2>
+    <div class="card list">
+      <button type="button" class="cell" id="btnVoices"><span data-icon="vol"></span><span><b>Languages</b><small id="voicesSub">English · record Twi, Ewe, Dagbani…</small></span><span data-icon="chev"></span></button>
     </div>
-    <button class="btn primary big" id="btnSaveSettings">Save settings</button>
+
+    <h2 class="sec">This phone</h2>
+    <div class="card list">
+      <label class="cell sw"><span data-icon="text"></span><span><b>Larger text</b><small>Easier to read in the sun</small></span><input type="checkbox" id="setLarge"><i></i></label>
+      <label class="cell sw"><span data-icon="dl"></span><span><b>Also download each PDF</b><small>A copy in the phone's Downloads</small></span><input type="checkbox" id="setAutoDl"><i></i></label>
+      <label class="cell sw"><span data-icon="broom"></span><span><b>Auto-clean</b><small>Remove phone copies 30 days after upload</small></span><input type="checkbox" id="setAutoClean"><i></i></label>
+      <div class="cell"><span data-icon="info"></span><span><b>Storage</b><small id="storageLine">…</small></span></div>
+      <button type="button" class="cell" id="btnInstall" hidden><span data-icon="phone"></span><span><b>Add to Home screen</b><small>Opens like an app, works offline</small></span><span data-icon="chev"></span></button>
+    </div>
+    <p class="foot-note" id="versionLine"></p>
   </section>
 
-  <!-- ================= FORM ================= -->
+  <!-- ================= VOICES ================= -->
+  <section class="screen" id="scr-voices" hidden>
+    <p class="muted">Record the introduction and the four statements once in a local language. Field staff then tap that language on the form to play it to the participant. Share a language to other phones as a voice pack.</p>
+    <div class="card list" id="voiceList"></div>
+    <div class="card">
+      <label class="field">Add a language<input id="newLang" type="text" autocapitalize="words" placeholder="e.g. Twi"></label>
+      <div class="row2"><button type="button" class="btn filled" id="btnAddLang">Add</button>
+        <label class="btn tonal"><input type="file" id="importPack" accept=".zip,application/zip" hidden>Import voice pack</label></div>
+    </div>
+    <div class="card" id="voiceEdit" hidden>
+      <h3 id="veTitle"></h3>
+      <div id="veParts"></div>
+      <div class="row2"><button type="button" class="btn tonal" id="btnVePlayAll"><span data-icon="play"></span>Play all</button>
+        <button type="button" class="btn tonal" id="btnVeShare"><span data-icon="share"></span>Share pack</button></div>
+      <button type="button" class="btn text danger" id="btnVeDelete">Delete this language</button>
+    </div>
+  </section>
+
+  <!-- ================= GROUP SESSION SETUP ================= -->
+  <section class="screen" id="scr-session" hidden>
+    <p class="muted">Fill this once. Then add each person: only their name, age and signature are needed.</p>
+    <label class="field req">Community<input id="sesCommunity" type="text" autocapitalize="words" list="communityList"></label>
+    <label class="field req">Project or activity<input id="sesProject" type="text" list="projectList"></label>
+    <div class="field req date-field" id="sesDateField"></div>
+    <label class="field req">THP representative<input id="sesRep" type="text" autocapitalize="words"></label>
+    <label class="field req">Role / position<input id="sesRole" type="text" autocapitalize="words" list="roleList"></label>
+    <div class="field req"><span class="label">THP representative signature</span><div id="sesRepSig"></div></div>
+    <div class="field"><span class="label">Group photo <small>(optional)</small></span>
+      <div class="row2"><label class="btn tonal"><input type="file" accept="image/*" capture="environment" data-groupphoto hidden><span data-icon="camera"></span>Take picture</label>
+        <label class="btn tonal"><input type="file" accept="image/*" data-groupphoto hidden><span data-icon="image"></span>Choose</label></div>
+      <div class="photo-preview" id="groupPreview" hidden><img alt="Group photo"><button type="button" class="btn text" id="btnRemoveGroupPhoto">Remove</button></div></div>
+    <button type="button" class="btn filled wide" id="btnBeginSession">Start session</button>
+  </section>
+
+  <!-- ================= PHOTO CONSENT ================= -->
+  <section class="screen" id="scr-photo" hidden>
+    <div class="seg" id="pcMode" role="radiogroup">
+      <button type="button" data-mode="both" role="radio">Paper form + person</button>
+      <button type="button" data-mode="person" role="radio">Person only</button>
+    </div>
+    <label class="field req">Name<input id="pcName" type="text" autocapitalize="words" placeholder="Person's full name"></label>
+    <label class="field">Community<input id="pcCommunity" type="text" autocapitalize="words" list="communityList"></label>
+    <div class="field req date-field" id="pcDateField"></div>
+    <div class="field req pc-shot" data-shot="person"><span class="label">Picture of the person</span>
+      <div class="row2 photo-row"><label class="btn tonal"><input type="file" accept="image/*" capture="environment" data-shot-input="person" hidden><span data-icon="camera"></span>Take picture</label>
+        <label class="btn tonal"><input type="file" accept="image/*" data-shot-input="person" hidden><span data-icon="image"></span>Choose</label></div>
+      <div class="photo-preview" hidden><img alt=""><button type="button" class="btn text" data-shot-remove>Remove</button></div></div>
+    <div class="field req pc-shot" data-shot="form"><span class="label">Picture of the signed paper form</span>
+      <div class="row2 photo-row"><label class="btn tonal"><input type="file" accept="image/*" capture="environment" data-shot-input="form" hidden><span data-icon="camera"></span>Take picture</label>
+        <label class="btn tonal"><input type="file" accept="image/*" data-shot-input="form" hidden><span data-icon="image"></span>Choose</label></div>
+      <div class="photo-preview" hidden><img alt=""><button type="button" class="btn text" data-shot-remove>Remove</button></div></div>
+    <p class="muted" id="pcNameHint"></p>
+    <button type="button" class="btn filled wide" id="btnPcSave">Save</button>
+  </section>
+
+  <!-- ================= WITHDRAW / CHANGE ================= -->
+  <section class="screen" id="scr-withdraw" hidden>
+    <p class="muted">Record a person's request to withdraw or change their consent. THP Ghana is told in the Sheet's Withdrawals tab. Materials already used cannot be changed.</p>
+    <div class="seg" id="wdKind" role="radiogroup">
+      <button type="button" data-v="withdraw" role="radio">Withdraw consent</button>
+      <button type="button" data-v="change" role="radio">Change consent</button>
+    </div>
+    <label class="field">Consent ID <small>(if known)</small><input id="wdId" type="text" autocapitalize="characters" placeholder="THP-20261211-XXXXX" spellcheck="false"></label>
+    <label class="field req">Person's full name<input id="wdName" type="text" autocapitalize="words"></label>
+    <label class="field">Community<input id="wdCommunity" type="text" autocapitalize="words" list="communityList"></label>
+    <label class="field req" id="wdDetailsField">What should change? <textarea id="wdDetails" rows="3" maxlength="600" placeholder="e.g. Don't use my real name; no more photos"></textarea></label>
+    <div class="field"><span class="label">Person's signature or mark <small>(optional)</small></span><div id="wdSig"></div></div>
+    <button type="button" class="btn filled wide" id="btnWdSave">Save request</button>
+  </section>
+
+  <!-- ================= THE FORM ================= -->
   <form id="consentForm" novalidate autocomplete="off">
+    <div class="session-bar" id="sessionBar" hidden><span data-icon="people"></span><span id="sbText"></span></div>
 
-    <div class="session-bar" id="sessionBar" hidden>
-      <span class="sb-name"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><b id="sbName"></b></span>
-      <span class="sb-num">#<b id="sbNum"></b></span>
-      <button type="button" class="link-btn inline" id="btnSessionBarEnd">End</button>
-    </div>
-
-    <!-- Step 1: statements -->
     <section class="screen step" data-step="consent" hidden>
-      <p class="eyebrow">THP Consent Form</p>
       <h1>Your consent</h1>
-      <p class="lead">The Hunger Project would like your permission to record your photos, video, audio or story, which may be used to fundraise, raise awareness, educate or for programmatic purposes.</p>
-      <figure class="examples">
-        <img src="assets/examples.jpg" alt="Examples of how images are used by The Hunger Project">
-        <figcaption>Examples of how your image may be used</figcaption>
-      </figure>
-      <p class="q req">Please read each statement carefully and tick to show you agree.</p>
+      <p class="lead" data-read="0">The Hunger Project would like your permission to record your photos, video, audio or story, which may be used to fundraise, raise awareness, educate or for programmatic purposes.</p>
+      <figure class="examples"><img src="assets/examples.jpg" alt="Examples of how images are used by The Hunger Project"><figcaption>Examples of how your image may be used</figcaption></figure>
+      <div class="read-bar" id="readBar">
+        <span class="label">Read aloud</span>
+        <div class="lang-chips" id="langChips"></div>
+      </div>
+      <p class="q">Read each statement to the person. Tick each one they agree to.</p>
       <div class="checks" data-group="consents">
-        <label class="check"><input type="checkbox" name="c1"><span>My involvement with The Hunger Project is not affected by my decision regarding the use of my photo/video/audio/story.</span></label>
-        <label class="check"><input type="checkbox" name="c2"><span>I will not receive any payment for the use of my image/photo now or in the future.</span></label>
-        <label class="check"><input type="checkbox" name="c3"><span>I understand that my photos, video, interviews, and/or artwork will be stored by The Hunger Project, adhering to data privacy standards, and used in various media platforms for fundraising, awareness, education, or programmatic purposes. No additional consent is required for future uses.</span></label>
-        <label class="check"><input type="checkbox" name="c4"><span>I can withdraw or modify my consent by contacting The Hunger Project office. Changes to consent may apply to future materials only; existing materials cannot be changed.</span></label>
+        <label class="check" data-read="1"><input type="checkbox" name="c1"><span>My involvement with The Hunger Project is not affected by my decision regarding the use of my photo/video/audio/story.</span></label>
+        <label class="check" data-read="2"><input type="checkbox" name="c2"><span>I will not receive any payment for the use of my image/photo now or in the future.</span></label>
+        <label class="check" data-read="3"><input type="checkbox" name="c3"><span>I understand that my photos, video, interviews, and/or artwork will be stored by The Hunger Project, adhering to data privacy standards, and used in various media platforms for fundraising, awareness, education, or programmatic purposes. No additional consent is required for future uses.</span></label>
+        <label class="check" data-read="4"><input type="checkbox" name="c4"><span>I can withdraw or modify my consent by contacting The Hunger Project office. Changes to consent may apply to future materials only; existing materials cannot be changed.</span></label>
       </div>
-      <button type="button" class="link-btn" id="btnAgreeAll">Read aloud &amp; agreed to all — tick all</button>
+      <button type="button" class="btn text" id="btnAgreeAll" hidden>Agreed to all after reading — tick all</button>
     </section>
 
-    <!-- Step 2: about -->
     <section class="screen step" data-step="about" hidden>
-      <p class="eyebrow">Your permission</p>
-      <h1>About the participant</h1>
-      <label class="field req">Full name
-        <input name="fullName" type="text" autocapitalize="words" required>
-      </label>
-      <label class="field req">Community name
-        <input name="community" type="text" autocapitalize="words" list="communityList" required>
-        <datalist id="communityList"></datalist>
-      </label>
-      <div class="field req">
-        <span class="label">Age</span>
-        <input name="age" type="number" inputmode="numeric" min="0" max="120" required>
-      </div>
-      <div class="field">
-        <span class="label">Gender</span>
-        <div class="chips" data-name="gender">
-          <button type="button" data-v="Male">Male</button>
-          <button type="button" data-v="Female">Female</button>
-        </div>
-      </div>
-      <label class="field">Brief description <small>(optional)</small>
-        <textarea name="description" rows="3" maxlength="400" placeholder="e.g. Maize farmer, leads the women's savings group"></textarea>
-      </label>
-      <label class="field">Contact information <small>(if available)</small>
-        <input name="contact" type="text" inputmode="tel" placeholder="Phone number or other contact">
-      </label>
+      <h1>About the person</h1>
+      <label class="field req">Full name<input name="fullName" type="text" autocapitalize="words" autocorrect="off" spellcheck="false"></label>
+      <label class="field req">Community<input name="community" type="text" autocapitalize="words" list="communityList" autocorrect="off" spellcheck="false"></label>
+      <label class="field req">Age<input name="age" type="number" inputmode="numeric" min="0" max="120"></label>
+      <div class="field"><span class="label">Gender</span>
+        <div class="seg chips" data-name="gender"><button type="button" data-v="Male">Male</button><button type="button" data-v="Female">Female</button></div></div>
+      <label class="field">Brief description <small>(optional)</small><textarea name="description" rows="2" maxlength="400" placeholder="e.g. Maize farmer, leads the women's savings group"></textarea></label>
+      <label class="field">Phone or other contact <small>(if available)</small><input name="contact" type="text" inputmode="tel"></label>
     </section>
 
-    <!-- Step 3: role + preferred name -->
     <section class="screen step" data-step="role" hidden>
-      <p class="eyebrow">Your permission</p>
-      <h1>A few more questions</h1>
-      <div class="field req">
-        <span class="label">Do you represent your community's consent?</span>
-        <div class="chips" data-name="representsCommunity" data-required>
-          <button type="button" data-v="Yes">Yes</button>
-          <button type="button" data-v="No">No</button>
-        </div>
-        <small class="hint">Choose "Yes" if you are giving consent as a community representative (for example for a group photo).</small>
-      </div>
-      <div class="field req">
-        <span class="label">Would you like us to use a different name?</span>
-        <div class="chips" data-name="usePreferredName" data-required>
-          <button type="button" data-v="Yes">Yes</button>
-          <button type="button" data-v="No">No</button>
-        </div>
-      </div>
-      <label class="field req" id="prefNameWrap" hidden>What name would you like us to use?
-        <input name="preferredName" type="text" autocapitalize="words">
-      </label>
+      <h1>Two questions</h1>
+      <div class="field req"><span class="label">Do you represent your community's consent?</span>
+        <div class="seg chips" data-name="representsCommunity"><button type="button" data-v="Yes">Yes</button><button type="button" data-v="No">No</button></div>
+        <small class="hint">“Yes” if giving consent as a community representative (for example for a group photo).</small></div>
+      <div class="field req"><span class="label">Would you like us to use a different name?</span>
+        <div class="seg chips" data-name="usePreferredName"><button type="button" data-v="Yes">Yes</button><button type="button" data-v="No">No</button></div></div>
+      <label class="field req" id="prefNameWrap" hidden>What name should we use?<input name="preferredName" type="text" autocapitalize="words" autocorrect="off" spellcheck="false"></label>
     </section>
 
-    <!-- Step 4: guardian (minors only) -->
     <section class="screen step" data-step="guardian" data-if="minor" hidden>
-      <p class="eyebrow">Under 18</p>
-      <h1>Parent or legal guardian</h1>
-      <div class="notice">Every individual child (even in a group) requires a signed consent form.</div>
+      <h1>Parent or guardian</h1>
+      <div class="notice">Every child (even in a group) needs their own signed consent form.</div>
       <p class="lead">I give consent to have my child/children's photos, video, audio or story collected and used by The Hunger Project and affiliated entities.</p>
-      <label class="field req">Parent / guardian full name
-        <input name="guardianName" type="text" autocapitalize="words">
-      </label>
-      <div class="field req">
-        <span class="label">Relationship to child</span>
-        <div class="chips" data-name="guardianRelationship">
-          <button type="button" data-v="Mother">Mother</button>
-          <button type="button" data-v="Father">Father</button>
-          <button type="button" data-v="Legal guardian">Legal guardian</button>
-          <button type="button" data-v="__other">Other</button>
-        </div>
-        <input name="guardianRelationshipOther" type="text" placeholder="Describe" hidden>
-      </div>
-      <div class="field req">
-        <span class="label">Parent / guardian signature</span>
-        <div class="sig" data-sig="guardianSignature"></div>
-      </div>
+      <label class="field req">Parent / guardian full name<input name="guardianName" type="text" autocapitalize="words" autocorrect="off" spellcheck="false"></label>
+      <div class="field req"><span class="label">Relationship to the child</span>
+        <div class="chips wrap" data-name="guardianRelationship"><button type="button" data-v="Mother">Mother</button><button type="button" data-v="Father">Father</button><button type="button" data-v="Legal guardian">Legal guardian</button><button type="button" data-v="__other">Other</button></div>
+        <input name="guardianRelationshipOther" type="text" placeholder="Describe" hidden></div>
+      <div class="field req"><span class="label">Parent / guardian signature</span><div data-sig="guardianSignature"></div></div>
     </section>
 
-    <!-- Step 5: participant signature + photo -->
     <section class="screen step" data-step="sign" hidden>
-      <p class="eyebrow">Your permission</p>
       <h1>Signature</h1>
-      <div class="session-summary" id="sessionSummary" hidden></div>
-      <div class="field" id="partSigField">
-        <span class="label" id="partSigLabel">Participant signature or mark</span>
-        <div class="sig" data-sig="participantSignature"></div>
-        <small class="hint">Sign with a finger. If the participant cannot write, they may make a mark (e.g. an X).</small>
-      </div>
-      <div class="field">
-        <span class="label" id="photoLabel">Photo of participant <small>(optional)</small></span>
-        <div class="photo-row">
-          <label class="btn"><input type="file" accept="image/*" capture="environment" data-photo hidden>
-            <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            Take picture</label>
-          <label class="btn"><input type="file" accept="image/*" data-photo hidden>
-            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-            Choose image</label>
-        </div>
-        <div class="photo-preview" id="photoPreview" hidden>
-          <img alt="Participant photo">
-          <button type="button" class="link-btn" id="btnRemovePhoto">Remove photo</button>
-        </div>
-      </div>
-      <div class="field req date-field" id="formDateField">
-      <span class="label">Date of consent</span>
-      <div class="chips date-chips">
-        <button type="button" data-d="today">Use today</button>
-        <button type="button" data-d="pick">Choose date</button>
-      </div>
-      <input type="date" name="consentDate" hidden>
-      <small class="hint date-show"></small>
-      <small class="hint">Choose another date if the consent was given on an earlier day.</small>
-    </div>
+      <div class="check-card" id="sessionCheck" hidden></div>
+      <div class="field" id="partSigField"><span class="label" id="partSigLabel">Participant signature or mark</span>
+        <div data-sig="participantSignature"></div>
+        <small class="hint">Sign with a finger. Someone who can't write can make a mark, like an X.</small></div>
+      <div class="field"><span class="label" id="photoLabel">Photo of the person <small>(optional)</small></span>
+        <div class="row2"><label class="btn tonal"><input type="file" accept="image/*" capture="environment" data-photo hidden><span data-icon="camera"></span>Take picture</label>
+          <label class="btn tonal"><input type="file" accept="image/*" data-photo hidden><span data-icon="image"></span>Choose</label></div>
+        <div class="photo-preview" id="photoPreview" hidden><img alt="Photo of the person"><button type="button" class="btn text" id="btnRemovePhoto">Remove</button></div></div>
+      <div class="field req date-field" id="formDateField"></div>
     </section>
 
-    <!-- Step 6: THP representative -->
     <section class="screen step" data-step="rep" hidden>
-      <p class="eyebrow">For THP staff</p>
       <h1>THP representative</h1>
-      <label class="field req">What project or activity was taking place when consent was collected?
-        <input name="project" type="text" list="projectList">
-        <datalist id="projectList"></datalist>
-      </label>
-      <label class="field req">THP representative name
-        <input name="repName" type="text" autocapitalize="words">
-      </label>
-      <div class="field req">
-        <span class="label">THP representative signature</span>
-        <div class="sig" data-sig="repSignature"></div>
-        <button type="button" class="link-btn" id="btnReuseRepSig" hidden>Use my last signature</button>
-      </div>
+      <p class="muted">Saved for next time, so you only do this once.</p>
+      <label class="field req">Project or activity<input name="project" type="text" list="projectList"></label>
+      <label class="field req">Your full name<input name="repName" type="text" autocapitalize="words"></label>
+      <label class="field req">Your role / position<input name="repRole" type="text" autocapitalize="words" list="roleList" placeholder="e.g. Programme Officer"></label>
+      <div class="field req"><span class="label">Your signature</span><div data-sig="repSignature"></div></div>
     </section>
 
-    <!-- Step 7: review -->
     <section class="screen step" data-step="review" hidden>
-      <p class="eyebrow">Almost done</p>
-      <h1>Review</h1>
-      <p class="lead">Check the details with the participant before saving. You can't edit a form after it is saved.</p>
-      <dl class="review" id="reviewList"></dl>
+      <h1>Check and save</h1>
+      <p class="muted">Tap a row to change it.</p>
+      <div class="card list review" id="reviewList"></div>
     </section>
-
-    <nav class="stepnav" id="stepnav" hidden>
-      <button type="button" class="btn" id="btnBack">
-        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> Back</button>
-      <button type="button" class="btn primary" id="btnNext">Next
-        <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
-    </nav>
   </form>
 
   <!-- ================= DONE ================= -->
-  <section class="screen" id="screen-done" hidden>
-    <div class="done">
-      <div class="tick"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
-      <h1 id="doneTitle">Consent saved</h1>
-      <p class="mono" id="doneId"></p>
-      <p id="doneMsg"></p>
-      <div class="done-pdf" id="donePdf" hidden>
-        <span>PDF copy saved on this device</span>
-        <div class="row2">
-          <button class="btn" id="btnDoneOpenPdf">Open PDF</button>
-          <button class="btn" id="btnDoneSharePdf">Save / Share</button>
-        </div>
-      </div>
-      <button class="btn primary big" id="btnNextSame">Next person · same community</button>
-      <button class="btn big" id="btnNextNew">New form</button>
-      <button class="btn big" id="btnEndSession" hidden>End group session</button>
-      <button class="link-btn" id="btnDoneHome">Back to home</button>
+  <section class="screen" id="scr-done" hidden>
+    <div class="done-tick" aria-hidden="true"><span data-icon="check"></span></div>
+    <h1 class="center" id="doneTitle">Consent saved</h1>
+    <p class="center muted" id="doneMsg"></p>
+    <p class="center id-line">Consent ID <b id="doneId"></b></p>
+    <div class="stack">
+      <button type="button" class="btn filled wide" id="btnDoneNext">Next person</button>
+      <button type="button" class="btn tonal wide" id="btnDoneDrive" hidden><span data-icon="drive"></span>Save to Google Drive</button>
+      <div class="row2"><button type="button" class="btn tonal" id="btnDoneOpen"><span data-icon="doc"></span>Open PDF</button>
+        <button type="button" class="btn tonal" id="btnDoneShare"><span data-icon="share"></span>Share PDF</button></div>
+      <button type="button" class="btn text" id="btnDoneNew">New person · different community</button>
+      <button type="button" class="btn text" id="btnDoneEnd" hidden>End group session</button>
     </div>
   </section>
+
 </main>
 
-<!-- ================= FULL-SCREEN SIGNATURE ================= -->
-<div class="sigfull" id="sigFull" hidden>
-  <div class="sigfull-bar">
-    <strong id="sigFullTitle">Signature</strong>
-    <div class="sigfull-actions">
-      <button type="button" class="btn small" id="sigFullClear">Clear</button>
-      <button type="button" class="btn small" id="sigFullCancel">Cancel</button>
-      <button type="button" class="btn small primary" id="sigFullDone">Done</button>
-    </div>
-  </div>
-  <div class="sigfull-pad sig" data-fullpad></div>
-  <p class="sigfull-hint">Tip: turn the phone sideways for more space</p>
+<datalist id="communityList"></datalist>
+<datalist id="projectList"></datalist>
+<datalist id="roleList"></datalist>
+
+<nav class="stepnav" id="stepnav" hidden>
+  <button type="button" class="btn tonal" id="btnStepBack">Back</button>
+  <button type="button" class="btn text" id="btnToReview" hidden>Back to review</button>
+  <button type="button" class="btn filled" id="btnStepNext">Next</button>
+</nav>
+
+<nav class="tabs" id="tabs" aria-label="Main">
+  <button type="button" data-tab="collect" class="on"><span class="pill"><span data-icon="homeF"></span></span>Collect</button>
+  <button type="button" data-tab="saved"><span class="pill"><span data-icon="box"></span><i class="dot" id="savedDot" hidden></i></span>Saved</button>
+  <button type="button" data-tab="settings"><span class="pill"><span data-icon="gear"></span></span>Settings</button>
+</nav>
+
+<div class="undo-bar" id="undoBar" hidden role="status">
+  <span id="undoText">Saved</span><button type="button" id="btnUndo">Undo</button><i id="undoTimer"></i>
 </div>
 
-<div class="toast" id="toast" hidden></div>
+<div class="sig-full" id="sigFull" hidden role="dialog" aria-modal="true" aria-labelledby="sigFullTitle">
+  <div class="sf-top">
+    <button type="button" class="tbtn" id="sigFullCancel">Cancel</button>
+    <strong id="sigFullTitle">Signature</strong>
+    <button type="button" class="tbtn filled" id="sigFullDone">Done</button>
+  </div>
+  <div class="sf-pad" id="sigFullPad"></div>
+  <div class="sf-bottom">
+    <span class="rotate-hint">Turn the phone sideways for more room</span>
+    <button type="button" class="tbtn" id="sigFullUndo">Undo</button>
+    <button type="button" class="tbtn" id="sigFullClear">Clear</button>
+  </div>
+</div>
 
-<script src="pdf.js?v=1.4.1"></script>
-<script src="app.js?v=1.4.1"></script>
+<div class="sheet-wrap" id="sheet" hidden></div>
+<div class="dialog-wrap" id="dialog" hidden></div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+<script src="js/config.js?v=2.0"></script>
+<script src="js/util.js?v=2.0"></script>
+<script src="js/db.js?v=2.0"></script>
+<script src="js/sig.js?v=2.0"></script>
+<script src="js/qr.js?v=2.0"></script>
+<script src="js/voices.js?v=2.0"></script>
+<script src="js/drive.js?v=2.0"></script>
+<script src="js/sync.js?v=2.0"></script>
+<script src="pdf.js?v=2.0"></script>
+<script src="app.js?v=2.0"></script>
 </body>
 </html>
