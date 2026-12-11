@@ -44,7 +44,7 @@
   const SETTINGS_KEY = 'thp-settings';
   const defaults = {
     url: '', key: '', device: '', rep: '', repRole: '', project: '', autoDownload: false, repSig: null,
-    guest: false, guestName: '', mode: '', largeText: false, autoClean: false,
+    guest: false, guestName: '', mode: '', theme: 'system', largeText: false, autoClean: false,
     drive: null, // { rootId, rootUrl, sheetId, sheetUrl, email, folders: {path: id} }
   };
   const S = (T.settings = Object.assign({}, defaults, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')));

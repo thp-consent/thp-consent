@@ -13,6 +13,20 @@
   $('#btnBack').innerHTML = T.icon('back');
   const applyLarge = () => document.documentElement.classList.toggle('large', !!S.largeText);
   applyLarge();
+  /** Appearance: 'system' follows the phone, 'light' / 'dark' are fixed. */
+  const applyTheme = () => {
+    const t = ['light', 'dark'].includes(S.theme) ? S.theme : 'system', root = document.documentElement;
+    root.classList.toggle('light', t === 'light'); root.classList.toggle('dark', t === 'dark');
+    // browser bar colour follows the choice when it is fixed
+    const l = $('#tcLight'), d = $('#tcDark');
+    if (l && d) { l.content = t === 'dark' ? '#121427' : '#32347C'; d.content = t === 'light' ? '#32347C' : '#121427'; }
+    $$('#setTheme button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === t)));
+  };
+  applyTheme();
+  $('#setTheme').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    S.theme = b.dataset.v; T.saveSettings(); applyTheme(); T.haptic();
+  });
   const fillList = (id, k, extra = []) => {
     const vals = [...T.remembered(k), ...extra.filter((e) => !T.remembered(k).some((v) => v.toLowerCase() === e.toLowerCase()))];
     $(id).innerHTML = vals.map((v) => `<option value="${esc(v)}">`).join('');

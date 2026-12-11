@@ -9,14 +9,23 @@
   --sab: env(safe-area-inset-bottom, 0px);
   color-scheme: light dark;
 }
+/* Dark: when the phone is dark (unless Settings says Light), or when Settings says Dark */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.light) {
     --bg: #111222; --surface: #1b1d31; --surface-2: #23263d; --surface-3: #2c2f4a;
     --on: #e6e7f4; --muted: #a8abc6; --line: #393d5c; --primary: #b9bcff; --on-primary: #191b56;
     --tonal: #2f3263; --on-tonal: #dfe0ff; --teal-soft: #13403a; --teal: #6fd9c8;
     --danger: #ffb4ab; --danger-soft: #4a1f1c; --warn: #ffcf87; --warn-soft: #3d2c10; --ok: #8fdcb0; --ok-soft: #173a28;
   }
 }
+:root.dark {
+    --bg: #111222; --surface: #1b1d31; --surface-2: #23263d; --surface-3: #2c2f4a;
+    --on: #e6e7f4; --muted: #a8abc6; --line: #393d5c; --primary: #b9bcff; --on-primary: #191b56;
+    --tonal: #2f3263; --on-tonal: #dfe0ff; --teal-soft: #13403a; --teal: #6fd9c8;
+    --danger: #ffb4ab; --danger-soft: #4a1f1c; --warn: #ffcf87; --warn-soft: #3d2c10; --ok: #8fdcb0; --ok-soft: #173a28;
+  color-scheme: dark;
+}
+:root.light { color-scheme: light; }
 html.large { --fs: 18.5px; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { font-size: var(--fs); }
@@ -323,3 +332,7 @@ body.in-form .tabs, body.in-flow .tabs { display: none; }
 .tile[hidden] + .tile { grid-column: 1 / -1; }
 .stepnav .btn { white-space: nowrap; }
 #cfgScript .row2 { flex-direction: column; }
+
+.cell.theme-cell { flex-wrap: wrap; }
+.cell.theme-cell .seg { flex-basis: 100%; margin-top: .6rem; }
+.cell.theme-cell .seg button { min-height: 44px; font-size: .92rem; }

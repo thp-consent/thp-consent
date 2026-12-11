@@ -1,7 +1,7 @@
 // Offline cache for the THP consent app. Bump VERSION when files change.
 // v6: always tries the network first (so updates arrive in one go, never half old / half new),
 // and falls back to the saved copy when offline or the signal is too weak.
-const VERSION = 'thp-consent-v11';
+const VERSION = 'thp-consent-v12';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'pdf.js', 'manifest.webmanifest',
   'js/config.js', 'js/util.js', 'js/db.js', 'js/sig.js', 'js/qr.js', 'js/voices.js', 'js/drive.js', 'js/sync.js',
   'assets/logo.png', 'assets/examples.jpg', 'assets/icon-192.png', 'assets/icon-512.png'];
